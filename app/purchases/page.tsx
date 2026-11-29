@@ -23,6 +23,7 @@ export default function Purchases() {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [purchases, setPurchases] = useState<any[]>([]);
   const [lines, setLines] = useState<Line[]>([emptyLine()]);
+  const [tip, setTip] = useState<{ t: string; x: number; y: number } | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const [hl, setHl] = useState(0);
   const [purchaseNo, setPurchaseNo] = useState("");
@@ -218,7 +219,7 @@ export default function Purchases() {
           <thead><tr><th>S#</th><th>Product Name</th><th>Qty</th><th>Disc %</th><th>Cost</th><th>Total</th><th>G Retail</th><th>W Rate</th><th>Del</th><th>New</th><th>Barcode</th></tr></thead>
           <tbody>{lines.map((l, i) => <tr key={l.key} className={active === l.key ? styles.rowOn : ""}>
             <td>{i + 1}</td>
-            <td><input className={styles.pname} value={l.name} placeholder="product naam / code likhein ya yahan click karein" data-ln={l.key} onFocus={() => { setActive(l.key); setHl(0); }} onChange={e => { setLine(l.key, { name: e.target.value, productId: "" }); setActive(l.key); setHl(0); }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (matches[hl] || matches[0]) pick(l.key, matches[hl] || matches[0]); else if (l.productId) focusEl(`[data-ql="${l.key}"]`); } else if (e.key === "ArrowDown") { e.preventDefault(); setHl(h => Math.min(matches.length - 1, h + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setHl(h => Math.max(0, h - 1)); } else if (e.key === "Escape") setActive(null); }} /></td>
+            <td><input className={styles.pname} title={l.name} value={l.name} placeholder="product naam / code likhein ya yahan click karein" data-ln={l.key} onFocus={() => { setActive(l.key); setHl(0); }} onChange={e => { setLine(l.key, { name: e.target.value, productId: "" }); setActive(l.key); setHl(0); }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (matches[hl] || matches[0]) pick(l.key, matches[hl] || matches[0]); else if (l.productId) focusEl(`[data-ql="${l.key}"]`); } else if (e.key === "ArrowDown") { e.preventDefault(); setHl(h => Math.min(matches.length - 1, h + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setHl(h => Math.max(0, h - 1)); } else if (e.key === "Escape") setActive(null); }} /></td>
             <td><input data-ql={l.key} value={l.qty} inputMode="numeric" onFocus={selectAll} onChange={e => setLine(l.key, { qty: e.target.value.replace(/[^\d]/g, "") })} /></td>
             <td><input value={l.disc} inputMode="decimal" onFocus={selectAll} onChange={e => setLine(l.key, { disc: e.target.value.replace(/[^\d.]/g, "") })} /></td>
             <td><input value={l.cost} inputMode="decimal" onFocus={selectAll} onChange={e => { const v = e.target.value.replace(/[^\d.]/g, ""); setLine(l.key, l.auto ? { cost: v, ...autoRates(n(v), l.category || "") } : { cost: v }); }} /></td>
@@ -233,9 +234,10 @@ export default function Purchases() {
       </div>
       {/* TEMP-RATELIST: line ke naam ki purani rate list; click karne par us line ki Cost bhar jati hai */}
       {(() => { const rl = activeLine || focusLine; if (!rl || !rl.name.trim()) return null; return <RateSuggest query={rl.name} onPick={(r: RateRow) => { if (!rl.productId) { setMsg({ text: "Pehle neeche se product chunein, phir rate list se cost lagayein.", ok: false }); return; } setLine(rl.key, rl.auto ? { cost: String(r.cost), ...autoRates(r.cost, rl.category || "") } : { cost: String(r.cost) }); }} />; })()}
+      {tip && tip.t.includes("/") && <div className={styles.tipBox} style={{ left: Math.max(8, Math.min(tip.x + 14, window.innerWidth - 440)), top: tip.y > window.innerHeight - 260 ? Math.max(8, tip.y - 230) : tip.y + 16 }}>{tip.t.split(/\s*\/\s*/).map((m, i) => <div key={i}>{m}</div>)}</div>}
       {active !== null && <div className={styles.picker}>
         <table className={styles.tbl}><thead><tr><th>Code</th><th>Product Name</th><th>Category</th><th>Brand</th><th>Cost</th><th>In Hand</th><th>Retail</th></tr></thead>
-          <tbody>{matches.map((p, mi) => <tr key={p._id} ref={mi === hl ? (el => el?.scrollIntoView({ block: "nearest" })) : undefined} className={`${styles.pickRow} ${Number(p.stock || 0) <= 0 ? styles.zeroRow : ""} ${mi === hl ? styles.pickOn : ""}`} onMouseDown={e => { e.preventDefault(); pick(active, p); }}><td>{p.code ?? p.sku ?? ""}</td><td>{p.name}</td><td>{p.category}</td><td>{p.brand}</td><td>{money(p.costPrice)}</td><td>{p.stock ?? 0}</td><td>{money(p.price)}</td></tr>)}
+          <tbody>{matches.map((p, mi) => <tr key={p._id} ref={mi === hl ? (el => el?.scrollIntoView({ block: "nearest" })) : undefined} className={`${styles.pickRow} ${Number(p.stock || 0) <= 0 ? styles.zeroRow : ""} ${mi === hl ? styles.pickOn : ""}`} onMouseDown={e => { e.preventDefault(); pick(active, p); }}><td>{p.code ?? p.sku ?? ""}</td><td className={styles.pnCell} onMouseEnter={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseMove={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseLeave={() => setTip(null)}>{p.name}</td><td>{p.category}</td><td>{p.brand}</td><td>{money(p.costPrice)}</td><td>{p.stock ?? 0}</td><td>{money(p.price)}</td></tr>)}
             {!matches.length && <tr><td colSpan={7} className={styles.dim}>Koi product nahi mila. <Link href="/admin" target="arifNewItem" rel="noopener">Naya item banayein</Link></td></tr>}</tbody></table>
       </div>}
     </section>

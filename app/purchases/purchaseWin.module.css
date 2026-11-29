@@ -120,3 +120,7 @@ html[data-theme="light"] .savedBar{background:#ffffff;border:1px solid #20aaee;c
 html[data-theme="light"] .savedBar span{color:#6c869d}
 html[data-theme="light"] .savedBtns button{background:#20aaee;border:1px solid #20aaee}
 html[data-theme="light"] .savedBtns .savedClose{border-color:#aed0e0;color:#3c4c5a}
+
+/* Lambe naam (bohat se models): ek line, ... ke saath; mouse rakhne par poori list */
+.pnCell { max-width: 0; width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tipBox { position: fixed; z-index: 50; max-width: 420px; max-height: 240px; overflow: auto; padding: 8px 12px; border-radius: 8px; background: #0f172a; color: #f1f5f9; border: 1px solid #22d3ee; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: 14px; line-height: 1.5; pointer-events: none; }

@@ -52,6 +52,8 @@ export const KNOWN_BRANDS = ["Nokia", "Huawei", "Xiaomi", "Redmi", "Poco", "Hono
 
 export function detectBrand(name: string, brandList: string[]) {
   if (/\b(iphone|apple)\b/i.test(name)) return "iPhone";
+  // "1+" ya "One Plus" bhi OnePlus hai
+  if (/(^|[^a-z0-9])(1\+|one\s?plus)/i.test(name)) return brandList.find(b => /^one\s?plus$/i.test(b)) || "OnePlus";
   const sorted = [...brandList, ...KNOWN_BRANDS.filter(k => !brandList.some(b => b.toLowerCase() === k.toLowerCase()))].filter(b => b && !/^(other|universal)$/i.test(b)).sort((a, b) => b.length - a.length);
   for (const b of sorted) {
     const esc = b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
