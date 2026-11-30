@@ -26,7 +26,9 @@ export async function POST(req: NextRequest) {
     const tcs = Number(body.tcs || 0), bilty = Number(body.bilty || 0), freight = Number(body.freight || 0), otherExpense = Number(body.otherExpense || 0);
     const discount = Number(body.discount || 0);
     if (!Number.isFinite(discount) || discount < 0 || discount > subtotal) return NextResponse.json({ error: "Discount invalid hai." }, { status: 400 });
-    const paid = Number(body.paid || 0), total = subtotal + tcs + bilty + freight + otherExpense - discount;
+    const total = subtotal + tcs + bilty + freight + otherExpense - discount;
+    const cashSupplier = supplier.cashOnly === true || /^\s*cash\s*purchase\s*$/i.test(String(supplier.name || ""));
+    const paid = cashSupplier ? total : Number(body.paid || 0); // CASH PURCHASE: hamesha poori naqad payment
     if (![tcs, bilty, freight, otherExpense, paid].every(Number.isFinite) || [tcs, bilty, freight, otherExpense, paid].some(n => n < 0) || paid > total) return NextResponse.json({ error: "Purchase expenses or payment amount are invalid; paid amount cannot exceed total." }, { status: 400 });
     const invoiceNo = await nextNumber(d, "purchase");
     const session = client.startSession();

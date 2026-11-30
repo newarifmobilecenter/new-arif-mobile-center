@@ -11,6 +11,7 @@ import styles from "./purchaseWin.module.css";
 
 type Line = { key: number; productId: string; name: string; code: string; barcode: string; qty: string; disc: string; cost: string; retail: string; wholesale: string; auto?: boolean; stock: number; category: string };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+const isCashSup = (x: any) => !!x && (x.cashOnly === true || /^\s*cash\s*purchase\s*$/i.test(String(x.name || "")));
 const n = (v: string) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const arr = (r: Response) => r.json().then((d: any) => (Array.isArray(d) ? d : []));
 let seq = 1;
@@ -28,6 +29,7 @@ export default function Purchases() {
   const [hl, setHl] = useState(0);
   const [purchaseNo, setPurchaseNo] = useState("");
   const [supplier, setSupplier] = useState("");
+  const cashMade = useRef(false);
   const [suppRef, setSuppRef] = useState("");
   const [remarks, setRemarks] = useState("");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -61,6 +63,14 @@ export default function Purchases() {
       fetch("/api/data?collection=purchases&limit=5000").then(arr).catch(() => []),
     ]);
     setProducts(p); setSuppliers(s); setPurchases(pu);
+    // "CASH PURCHASE" supplier (naqad kharid, udhaar nahi) pehle se maujood rahe
+    if (Array.isArray(s) && !s.some((x: any) => isCashSup(x)) && !cashMade.current) {
+      cashMade.current = true;
+      try {
+        const r = await fetch("/api/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "suppliers", name: "CASH PURCHASE", cashOnly: true, phone: "", phoneNo: "", type: "Cash", remarks: "Naqad kharid (udhaar nahi)" }) });
+        if (r.ok) setSuppliers(await fetch("/api/data?collection=suppliers&limit=20000", { cache: "no-store" }).then(arr).catch(() => s));
+      } catch { /* agli bar dobara koshish */ cashMade.current = false; }
+    }
   };
   useEffect(() => { void loadAll(); void loadNo(); }, []);
   // New Item / New Supplier dusre tab mein save ho to wapas aate hi lists khud refresh (bill ki lines nahi chhedti).
@@ -78,6 +88,8 @@ export default function Purchases() {
   const net = Math.max(0, subtotal - discount + (onCost ? 0 : n(freight) + n(other)));
   const shipment = n(freight) + n(other);
   const supplierBalance = useMemo(() => purchases.filter(p => String(p.supplierId) === supplier).reduce((t, p) => t + Number(p.remaining || 0), 0), [purchases, supplier]);
+  const cashSup = isCashSup(suppliers.find(x => String(x._id) === supplier));
+  useEffect(() => { if (cashSup && type !== "CASH") setType("CASH"); }, [cashSup, type]);
   const paidNow = type === "CASH" ? net : type === "CREDIT" ? 0 : n(paid);
 
   // Jis product ki pehle koi purchase record nahi aur rate set nahi, sirf usi par auto rate (retail = 2x cost, wholesale = 1.5x cost).
@@ -198,7 +210,7 @@ export default function Purchases() {
       <div className={styles.headBox}>
         <div className={styles.grid}>
           <label>Purchase No:<input className={styles.code} value={purchaseNo} readOnly /></label>
-          <label>Supplier:<SearchSelect value={supplier} onChange={setSupplier} emptyLabel="Select Supplier" options={suppliers.map((s: any) => ({ value: String(s._id), label: `${s.name}${s.phone ? ` — ${s.phone}` : ""}` }))} /></label>
+          <label>Supplier:<SearchSelect value={supplier} onChange={setSupplier} emptyLabel="Select Supplier" options={[...suppliers].sort((a: any, b: any) => Number(isCashSup(b)) - Number(isCashSup(a))).map((s: any) => ({ value: String(s._id), label: `${s.name}${s.phone ? ` — ${s.phone}` : ""}` }))} /></label>
           <label>Current Balance:<input value={supplier ? money(supplierBalance) : ""} readOnly /></label>
           <label>Supp Ref:<input value={suppRef} onChange={e => setSuppRef(e.target.value)} /></label>
           <label>Remarks:<input value={remarks} onChange={e => setRemarks(e.target.value)} /></label>
@@ -206,7 +218,7 @@ export default function Purchases() {
         <div className={styles.grid}>
           <h2 className={styles.title}>PURCHASE INVOICE</h2>
           <label>Date:<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
-          <label>Type:<select value={type} onChange={e => setType(e.target.value)}><option>CASH</option><option>CREDIT</option><option>CASH &amp; CREDIT</option></select></label>
+          <label>Type:<select value={type} disabled={cashSup} title={cashSup ? "CASH PURCHASE sirf naqad hota hai" : undefined} onChange={e => setType(e.target.value)}><option>CASH</option><option>CREDIT</option><option>CASH &amp; CREDIT</option></select></label>
           <label>Salesman:<input value={salesman} onChange={e => setSalesman(e.target.value)} /></label>
         </div>
       </div>
