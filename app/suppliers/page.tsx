@@ -17,6 +17,25 @@ const blank: F = { code: "", name: "", company: "", contactPerson: "", phoneNo: 
 const t = (v: unknown) => String(v ?? "");
 const nextCode = (list: any[]) => "S" + String(Math.max(0, ...list.map(c => t(c.code).trim()).filter(c => /^S\d+$/i.test(c)).map(c => Number(c.slice(1)))) + 1).padStart(3, "0");
 
+// "CASH SALE" supplier ko "CASH PURCHASE" mein milane ka banner (sirf Admin, sirf jab CASH SALE maujood ho)
+function CashSaleMerge({ onDone }: { onDone: () => void }) {
+  const [info, setInfo] = useState<{ found: number; purchases: number; remaining: number } | null>(null);
+  const [text, setText] = useState("");
+  useEffect(() => { fetch("/api/suppliers/merge-cash").then(r => r.ok ? r.json() : null).then(d => { if (d && d.found > 0) setInfo(d); }).catch(() => {}); }, []);
+  if (!info) return text ? <div role="status" style={{ padding: "6px 10px", fontWeight: 700 }}>{text}</div> : null;
+  async function run() {
+    if (!window.confirm(`CASH SALE ki ${info!.purchases} purchases CASH PURCHASE mein chali jayengi aur CASH SALE hat jayega.${info!.remaining > 0 ? `\n\nDhyan: in purchases ka Rs. ${Math.round(info!.remaining)} baqi (udhaar) bhi saath jayega.` : ""}\n\nKya aap yeh karna chahte hain?`)) return;
+    const r = await fetch("/api/suppliers/merge-cash", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: true }) });
+    const d = await r.json().catch(() => ({}));
+    setText(r.ok ? `✔ ${d.moved} purchases CASH PURCHASE mein aa gayin; CASH SALE hat gaya.` : `❌ ${d.error || "Nahi hua."}`);
+    setInfo(null); if (r.ok) onDone();
+  }
+  return <div style={{ padding: "8px 10px", margin: "6px 0", border: "1px solid #f59e0b", borderRadius: 8, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+    <span>⚠ <b>CASH SALE</b> supplier maujood hai ({info.purchases} purchases). Isse <b>CASH PURCHASE</b> mein milana hai?</span>
+    <button type="button" onClick={() => void run()} style={{ cursor: "pointer", fontWeight: 700 }}>CASH SALE → CASH PURCHASE</button>
+  </div>;
+}
+
 export default function Suppliers() {
   const [tab, setTab] = useState<"new" | "list">("new");
   const [sup, setSup] = useState<any[]>([]);
@@ -121,6 +140,7 @@ export default function Suppliers() {
 
   return <main className={styles.win}>
     <div className={styles.titlebar}><span>▣ Supplier — {SHOP.name}</span><span><Link href="/">← Dashboard</Link><Link href="/purchases">Purchases</Link><Link href="/ledger">Ledger</Link></span></div>
+    <CashSaleMerge onDone={() => void load()} />
     <nav className={styles.tabs}>
       <button className={`${styles.tab} ${tab === "new" ? styles.tabActive : ""}`} onClick={() => setTab("new")}>New Supplier</button>
       <button className={`${styles.tab} ${tab === "list" ? styles.tabActive : ""}`} onClick={() => setTab("list")}>Supplier List ({sup.length})</button>
