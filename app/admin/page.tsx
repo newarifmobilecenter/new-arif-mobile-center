@@ -49,6 +49,8 @@ export default function Admin() {
   const [tab, setTab] = useState<Tab>("New Product");
   const [products, setProducts] = useState<any[]>([]);
   const [options, setOptions] = useState<any[]>([]);
+  const [ready, setReady] = useState(false);
+  const pendingName = useRef("");
   const [form, setForm] = useState<Form>(blank);
   const [selectedId, setSelectedId] = useState<string>("");
   const [search, setSearch] = useState("");
@@ -68,13 +70,16 @@ export default function Admin() {
     ]);
     setProducts(Array.isArray(p) ? p : []);
     setOptions(Array.isArray(o) ? o : []);
+    setReady(true);
     const existingCodes = (Array.isArray(p) ? p : []).map((product: any) => String(product.code ?? product.sku ?? "").trim()).filter((code: string) => /^\d+$/.test(code)).map(Number);
     const suggestedCode = String(Math.max(0, ...existingCodes) + 1).padStart(4, "0");
     setForm(current => current.code ? current : { ...current, code: suggestedCode, barcode: suggestedCode });
     return Array.isArray(p) ? p : [];
   };
   useEffect(() => { void load(); }, []);
-  useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t === "list") setTab("Product List"); }, []);
+  useEffect(() => { const q = new URLSearchParams(window.location.search); if (q.get("tab") === "list") setTab("Product List"); pendingName.current = (q.get("name") || "").trim().slice(0, 200); }, []);
+  // Purchase page ke "Naya item banayein" se aaya naam: auto brand / category / rates ke saath khud likh do
+  useEffect(() => { if (ready && pendingName.current) { const v = pendingName.current; pendingName.current = ""; changeName(v); } }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choices = (type: string, category = form.category) => Array.from(new Set([
     ...(baseOptions[type] || []),
