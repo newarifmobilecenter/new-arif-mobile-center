@@ -28,6 +28,15 @@ export default function RepairParts({ repair, onSaved }: { repair: any; onSaved:
       await onSaved();
     } catch (e: any) { notify(e?.message || "Misc item save nahi hua.", { kind: "danger" }); } finally { setBusy(false); }
   }
+  async function patchTotal(v: number) {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/repairs", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: repair._id, totalBill: v }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Total Bill save nahi hua.");
+      await onSaved();
+    } catch (e: any) { notify(e?.message || "Total Bill save nahi hua.", { kind: "danger" }); } finally { setBusy(false); }
+  }
   function miscNext() {
     if (mStep === 1 && !mVal.name.trim()) return;
     if (mStep < 3) { setMStep(mStep + 1); return; }
@@ -82,6 +91,21 @@ export default function RepairParts({ repair, onSaved }: { repair: any; onSaved:
           {editable && auto && Number(auto) !== rate && <button type="button" className={styles.buttonSecondary} disabled={busy} title="Settings ke Auto Rate se" onClick={() => void save(parts.map((x) => x.productId === p.productId ? { ...x, price: Number(auto) } : x))}>Auto {auto}</button>}</>; })()}
       {editable && <button type="button" className={styles.buttonSecondary} disabled={busy} onClick={() => void save(parts.filter((x) => x.productId !== p.productId))}>Hatayen</button>}
     </div>; })}
+
+    {(() => {
+      const rateOf = (p: Part) => p.price ?? Number(products.find((x) => String(x._id) === p.productId)?.price ?? 0);
+      const costOf = (p: Part) => Number(products.find((x) => String(x._id) === p.productId)?.costPrice || 0);
+      const total = parts.reduce((a, p) => a + rateOf(p) * p.qty, 0) + misc.reduce((a, m) => a + Number(m.price || 0) * Number(m.qty || 1), 0);
+      const cost = parts.reduce((a, p) => a + costOf(p) * p.qty, 0) + misc.reduce((a, m) => a + Number(m.cost || 0) * Number(m.qty || 1), 0);
+      if (!parts.length && !misc.length) return null;
+      const bt = Number(repair.totalBill ?? repair.agreedRate ?? 0);
+      return <div style={{ margin: "8px 0", padding: "8px 10px", border: "1px solid #4b5d8a", borderRadius: 8, display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
+        <span>🧮 <b>Items Total (rates): Rs. {Math.round(total)}</b></span>
+        <span className={styles.muted}>Cost Rs. {Math.round(cost)} · Munafa Rs. {Math.round(total - cost)}</span>
+        <span className={styles.muted}>Repair Total Bill: Rs. {bt}</span>
+        {!billed && Math.round(total) > 0 && Math.round(total) !== bt && <button type="button" className={styles.button} disabled={busy} onClick={() => { if (window.confirm(`Repair ka Total Bill Rs. ${bt} se badal kar Rs. ${Math.round(total)} kar dein?${Number(repair.paid || 0) > 0 ? `\n(Advance Rs. ${repair.paid} pehle se jama hai, baqi khud hisab ho jayega.)` : ""}`)) void patchTotal(Math.round(total)); }}>Total Bill = Rs. {Math.round(total)} karein</button>}
+      </div>;
+    })()}
     {editable && suggestions.length > 0 && <div style={{ marginTop: 6 }}><span className={styles.muted}>Suggestions: </span>{suggestions.map((p) => <button type="button" key={p._id} className={styles.buttonSecondary} style={{ margin: "2px 4px 2px 0" }} disabled={busy} onClick={() => add(p)}>＋ {p.name} ({Number(p.stock || 0) - othersOf(String(p._id))})</button>)}</div>}
     {editable && <div style={{ marginTop: 6, marginRight: 14, display: "inline-block", verticalAlign: "top" }}><input data-no-nav="1" placeholder="Part dhoondein (naam / code)…" value={q} onChange={(e) => setQ(e.target.value)} />
       {matches.map((p) => <button type="button" key={p._id} className={styles.buttonSecondary} style={{ display: "block", margin: "2px 0" }} onClick={() => add(p)}>＋ {p.name} · Stock {Number(p.stock || 0)}</button>)}</div>}
