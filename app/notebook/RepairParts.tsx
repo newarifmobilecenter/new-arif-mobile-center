@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import styles from "./notebook.module.css";
 import { suggestParts } from "@/lib/partMatch";
 import { notify } from "@/lib/toast";
+import { useBill } from "@/lib/useBill";
+import { calcRates } from "@/lib/billSettings";
 
-type Part = { productId: string; name: string; qty: number };
+type Part = { productId: string; name: string; qty: number; price?: number };
 
 // Parts promised to one repair: shows reserved / fitted state and lets staff add or remove parts.
 export default function RepairParts({ repair, onSaved }: { repair: any; onSaved: () => void | Promise<void> }) {
@@ -13,10 +15,11 @@ export default function RepairParts({ repair, onSaved }: { repair: any; onSaved:
   const [holds, setHolds] = useState<Record<string, any[]>>({});
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const bill = useBill();
   const parts: Part[] = Array.isArray(repair.parts) ? repair.parts : [];
   const billed = Boolean(repair.billedSaleId);
   const locked = repair.status === "READY" || repair.status === "DELIVERED";
-  const editable = !billed && ["RECEIVED", "IN_REPAIR", "READY"].includes(repair.status);
+  const editable = !billed && ["RECEIVED", "IN_REPAIR", "READY", "DELIVERED"].includes(repair.status); // Delivered (bill se pehle) mein bhi galat part badal sakte hain
 
   useEffect(() => {
     fetch("/api/data?collection=products&limit=20000").then((r) => r.json()).then((d) => setProducts(Array.isArray(d) ? d : [])).catch(() => {});
@@ -48,12 +51,17 @@ export default function RepairParts({ repair, onSaved }: { repair: any; onSaved:
   return <section className={`${styles.panel} ${styles.noPrint}`}>
     <h2>Parts / Stock</h2>
     {billed && <p style={{ color: "#4ade80" }}>✔ Bill ho chuki hai{repair.billedInvoiceNo ? `: ${repair.billedInvoiceNo}` : ""} — parts stock se kat chuke hain.</p>}
-    {!billed && locked && <p style={{ color: "#fbbf24" }}>🔒 Parts is mobile par lag chuke hain ({repair.status}). New Sale mein bill karte hi stock se katenge; tab tak koi aur sale nahi kar sakta.</p>}
+    {!billed && repair.status === "DELIVERED" && <p style={{ color: "#fbbf24" }}>Mobile deliver ho chuka hai magar bill nahi bana — galat part yahan se badal sakte hain.</p>}
+    {!billed && locked && repair.status !== "DELIVERED" && <p style={{ color: "#fbbf24" }}>🔒 Parts is mobile par lag chuke hain ({repair.status}). New Sale mein bill karte hi stock se katenge; tab tak koi aur sale nahi kar sakta.</p>}
     {!billed && !locked && parts.length > 0 && <p className={styles.muted}>Parts reserve hain. Mark Ready karte hi ye lock ho jayenge.</p>}
     {parts.length === 0 && <p className={styles.muted}>Is repair ke liye koi part reserve nahi.</p>}
-    {parts.map((p) => { const left = stockOf(p.productId) - othersOf(p.productId); return <div key={p.productId} style={{ display: "flex", gap: 10, alignItems: "center", padding: "4px 0" }}>
+    {parts.map((p) => { const left = stockOf(p.productId) - othersOf(p.productId); return <div key={p.productId} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "4px 0" }}>
       <b>{p.name}</b><span className={styles.muted}>× {p.qty}</span>
       <span style={{ color: left >= p.qty ? "#4ade80" : "#f87171" }}>Stock {stockOf(p.productId)}{othersOf(p.productId) ? ` (doosri repairs: ${othersOf(p.productId)})` : ""}</span>
+      {(() => { const pr = products.find((x) => String(x._id) === p.productId); const cost = Number(pr?.costPrice || 0), rate = p.price ?? Number(pr?.price ?? pr?.salePrice ?? pr?.retailPrice ?? 0); const auto = calcRates(cost, String(pr?.category || ""), bill).retail;
+        return <><span className={styles.muted}>Cost Rs. {cost}</span>
+          {editable ? <label className={styles.muted}>Rate Rs. <input key={`${p.productId}-${rate}`} type="number" min="0" defaultValue={rate} style={{ width: 90 }} data-no-nav="1" disabled={busy} onFocus={(e) => e.target.select()} onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= 0 && v !== rate) void save(parts.map((x) => x.productId === p.productId ? { ...x, price: v } : x)); }} /></label> : <span className={styles.muted}>Rate Rs. {rate}</span>}
+          {editable && auto && Number(auto) !== rate && <button type="button" className={styles.buttonSecondary} disabled={busy} title="Settings ke Auto Rate se" onClick={() => void save(parts.map((x) => x.productId === p.productId ? { ...x, price: Number(auto) } : x))}>Auto {auto}</button>}</>; })()}
       {editable && <button type="button" className={styles.buttonSecondary} disabled={busy} onClick={() => void save(parts.filter((x) => x.productId !== p.productId))}>Hatayen</button>}
     </div>; })}
     {editable && suggestions.length > 0 && <div style={{ marginTop: 6 }}><span className={styles.muted}>Suggestions: </span>{suggestions.map((p) => <button type="button" key={p._id} className={styles.buttonSecondary} style={{ margin: "2px 4px 2px 0" }} disabled={busy} onClick={() => add(p)}>＋ {p.name} ({Number(p.stock || 0) - othersOf(String(p._id))})</button>)}</div>}

@@ -236,6 +236,12 @@ function RepairDetailPage() {
         </div>}
       </section>
 
+      {!repair.billedSaleId && ["READY", "DELIVERED"].includes(repair.status) && <section className={`${styles.panel} ${styles.noPrint}`}>
+        <h2>🧾 Do you make sale invoice here?</h2>
+        <p className={styles.muted}>New Sale mein yeh repair khul jayegi: parts ka cost nazar aayega, har part ka rate badal sakte hain, aur wahin bill ban jayega (baqi raqam ke hisab se).</p>
+        <a className={styles.button} href={`/pos?repair=${encodeURIComponent(String(repair._id))}`}>🧾 Sale Invoice banayein</a>
+      </section>}
+
       {ret && (() => {
         const paid = Number(repair.paid || 0), charge = Math.max(0, Number(ret.charge || 0)), refund = Math.max(0, paid - charge), extra = Math.max(0, charge - paid);
         return <section className={`${styles.panel} ${styles.noPrint}`}>

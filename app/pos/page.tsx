@@ -175,6 +175,10 @@ export default function POS() {
     setTaxPct(String(sale.salesTaxPct ?? 0));
   }
   const [findInv, setFindInv] = useState("");
+  // Repair page ke "Sale Invoice banayein" se: ?repair=<id> par wohi repair bill mein khud aa jaye
+  const repairParam = useRef<string | null>(null);
+  useEffect(() => { try { repairParam.current = new URLSearchParams(window.location.search).get("repair"); } catch {} }, []);
+  useEffect(() => { const id = repairParam.current; if (!id || !readyRepairs.length || !products.length) return; const r = readyRepairs.find((x: any) => String(x._id) === id); if (r) { repairParam.current = null; addRepairToSale(r); try { window.history.replaceState(null, "", "/pos"); } catch {} } }, [readyRepairs, products]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { const inv = new URLSearchParams(window.location.search).get("inv"); if (inv) { setFindInv(inv); void loadSaleByNo(inv); } } catch {} }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function loadSaleByNo(forced?: string) {
     const raw = (forced || findInv).trim();
@@ -594,7 +598,7 @@ export default function POS() {
     // Repair mein lage har product ko alag line mein (naam, qty, cost) rakhein.
     const parts = (r.parts || []).filter((x: any) => x && x.name).map((x: any) => {
       const prod: any = products.find((p: any) => String(p._id) === String(x.productId));
-      return { name: String(x.name), qty: Math.max(1, Number(x.qty || 1)), cost: Number(prod?.costPrice || 0), price: Number(prod?.price ?? prod?.salePrice ?? prod?.retailPrice ?? 0), ...(prod ? { productId: String(prod._id) } : {}) };
+      return { name: String(x.name), qty: Math.max(1, Number(x.qty || 1)), cost: Number(prod?.costPrice || 0), price: Number.isFinite(Number(x.price)) && x.price !== undefined && x.price !== null ? Number(x.price) : Number(prod?.price ?? prod?.salePrice ?? prod?.retailPrice ?? 0), ...(prod ? { productId: String(prod._id) } : {}) };
     });
     const sum0 = parts.reduce((a: number, q: any) => a + q.price * q.qty, 0);
     // Bill hamesha repair ka BAQI (total - advance) hota hai. Parts ki retail qeemat zyada bhi ho to bill us se barha nahi sakte (advance dobara gina jata).

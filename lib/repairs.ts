@@ -75,7 +75,7 @@ function validDate(value: unknown, label: string) {
   return parsed;
 }
 
-export type RepairPart = { productId: string; name: string; qty: number };
+export type RepairPart = { productId: string; name: string; qty: number; price?: number };
 
 export function normalizeParts(raw: unknown): RepairPart[] {
   if (!Array.isArray(raw)) return [];
@@ -86,7 +86,8 @@ export function normalizeParts(raw: unknown): RepairPart[] {
     if (!ObjectId.isValid(productId) || seen.has(productId)) continue;
     const qty = Math.min(99, Math.max(1, Math.floor(Number((item as any)?.qty) || 1)));
     seen.add(productId);
-    out.push({ productId, name: String((item as any)?.name ?? "").trim().slice(0, 160), qty });
+    const pr = Number((item as any)?.price);
+    out.push({ productId, name: String((item as any)?.name ?? "").trim().slice(0, 160), qty, ...(Number.isFinite(pr) && pr >= 0 && (item as any)?.price !== null && (item as any)?.price !== "" ? { price: Math.round(pr) } : {}) });
   }
   return out;
 }
