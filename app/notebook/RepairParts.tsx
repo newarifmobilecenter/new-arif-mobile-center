@@ -16,6 +16,24 @@ export default function RepairParts({ repair, onSaved }: { repair: any; onSaved:
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const bill = useBill();
+  const [mStep, setMStep] = useState(0); // 0 band, 1 naam, 2 cost, 3 rate
+  const [mVal, setMVal] = useState({ name: "", cost: "", price: "" });
+  const misc: { name: string; qty: number; cost: number; price: number }[] = Array.isArray(repair.miscParts) ? repair.miscParts : [];
+  async function saveMisc(next: any[]) {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/repairs", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: repair._id, miscParts: next }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Misc item save nahi hua.");
+      await onSaved();
+    } catch (e: any) { notify(e?.message || "Misc item save nahi hua.", { kind: "danger" }); } finally { setBusy(false); }
+  }
+  function miscNext() {
+    if (mStep === 1 && !mVal.name.trim()) return;
+    if (mStep < 3) { setMStep(mStep + 1); return; }
+    void saveMisc([...misc, { name: mVal.name.trim(), qty: 1, cost: Number(mVal.cost) || 0, price: Number(mVal.price) || 0 }]);
+    setMVal({ name: "", cost: "", price: "" }); setMStep(0);
+  }
   const parts: Part[] = Array.isArray(repair.parts) ? repair.parts : [];
   const billed = Boolean(repair.billedSaleId);
   const locked = repair.status === "READY" || repair.status === "DELIVERED";
@@ -65,7 +83,15 @@ export default function RepairParts({ repair, onSaved }: { repair: any; onSaved:
       {editable && <button type="button" className={styles.buttonSecondary} disabled={busy} onClick={() => void save(parts.filter((x) => x.productId !== p.productId))}>Hatayen</button>}
     </div>; })}
     {editable && suggestions.length > 0 && <div style={{ marginTop: 6 }}><span className={styles.muted}>Suggestions: </span>{suggestions.map((p) => <button type="button" key={p._id} className={styles.buttonSecondary} style={{ margin: "2px 4px 2px 0" }} disabled={busy} onClick={() => add(p)}>＋ {p.name} ({Number(p.stock || 0) - othersOf(String(p._id))})</button>)}</div>}
-    {editable && <div style={{ marginTop: 6 }}><input data-no-nav="1" placeholder="Part dhoondein (naam / code)…" value={q} onChange={(e) => setQ(e.target.value)} />
+    {editable && <div style={{ marginTop: 6, marginRight: 14, display: "inline-block", verticalAlign: "top" }}><input data-no-nav="1" placeholder="Part dhoondein (naam / code)…" value={q} onChange={(e) => setQ(e.target.value)} />
       {matches.map((p) => <button type="button" key={p._id} className={styles.buttonSecondary} style={{ display: "block", margin: "2px 0" }} onClick={() => add(p)}>＋ {p.name} · Stock {Number(p.stock || 0)}</button>)}</div>}
+    {misc.map((m, i) => <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "4px 0" }}><b>🧩 {m.name}</b><span className={styles.muted}>Cost Rs. {m.cost} · Rate Rs. {m.price}</span>{editable && <button type="button" className={styles.buttonSecondary} disabled={busy} onClick={() => void saveMisc(misc.filter((_, k) => k !== i))}>Hatayen</button>}</div>)}
+    {editable && <div style={{ marginTop: 6, display: "inline-flex", verticalAlign: "top", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+      {mStep === 0 ? <button type="button" className={styles.buttonSecondary} onClick={() => setMStep(1)}>🧩 Misc Item</button> : <>
+        <b>{mStep === 1 ? "Item name" : mStep === 2 ? "Item cost" : "Item rate"}:</b>
+        <input autoFocus key={mStep} data-no-nav="1" style={{ width: mStep === 1 ? 220 : 110 }} inputMode={mStep === 1 ? "text" : "decimal"} value={mStep === 1 ? mVal.name : mStep === 2 ? mVal.cost : mVal.price} onChange={(e) => setMVal({ ...mVal, [mStep === 1 ? "name" : mStep === 2 ? "cost" : "price"]: mStep === 1 ? e.target.value : e.target.value.replace(/[^\d.]/g, "") })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); miscNext(); } else if (e.key === "Escape") setMStep(0); }} />
+        <button type="button" className={styles.button} disabled={busy} onClick={miscNext}>{mStep < 3 ? "Agla ➜" : "✔ Add"}</button>
+        <button type="button" className={styles.buttonSecondary} onClick={() => { setMStep(0); setMVal({ name: "", cost: "", price: "" }); }}>✕</button></>}
+    </div>}
   </section>;
 }

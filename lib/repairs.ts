@@ -77,6 +77,20 @@ function validDate(value: unknown, label: string) {
 
 export type RepairPart = { productId: string; name: string; qty: number; price?: number };
 
+export type MiscPart = { name: string; qty: number; cost: number; price: number };
+/** Stock ke baghair "Misc Item" (naam, cost, rate) — repair ke saath bill mein jata hai, stock se nahi katta. */
+export function normalizeMisc(raw: unknown): MiscPart[] {
+  if (!Array.isArray(raw)) return [];
+  const out: MiscPart[] = [];
+  for (const it of raw.slice(0, 30)) {
+    const name = String((it as any)?.name ?? "").trim().slice(0, 160);
+    if (!name) continue;
+    const c = Number((it as any)?.cost), p = Number((it as any)?.price), q = Number((it as any)?.qty);
+    out.push({ name, qty: Math.min(99, Math.max(1, Math.floor(q) || 1)), cost: Number.isFinite(c) && c > 0 ? Math.round(c) : 0, price: Number.isFinite(p) && p > 0 ? Math.round(p) : 0 });
+  }
+  return out;
+}
+
 export function normalizeParts(raw: unknown): RepairPart[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -170,6 +184,7 @@ export function normalizeRepairInput(input: any, options: { creating?: boolean; 
     shopAddress: text(input.shopAddress, "Shop address", 240),
     remarks: text(input.remarks, "Remarks", 1500),
     parts: normalizeParts(input.parts),
+    miscParts: normalizeMisc(input.miscParts),
     deliveryMode,
     delivery: input.delivery && typeof input.delivery === "object" ? input.delivery : null,
   };

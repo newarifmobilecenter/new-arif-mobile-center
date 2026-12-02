@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     discountAmount: num(i.qty) * num(i.price) * num(i.discountPct) / 100,
     total: num(i.qty) * num(i.price) * (1 - num(i.discountPct) / 100),
     ...(i.repairId && (num(i.itemPrice) || num(i.repairFee)) ? { itemPrice: num(i.itemPrice), repairFee: num(i.repairFee) } : {}),
-    ...(Array.isArray(i.parts) ? { parts: i.parts.slice(0, 30).map((x:any) => ({ name: String(x?.name || "").slice(0, 160), qty: Math.max(1, num(x?.qty) || 1), cost: num(x?.cost), price: num(x?.price), ...(ObjectId.isValid(String(x?.productId)) ? { productId: String(x.productId) } : {}), ...(x?.extra ? { extra: true } : {}) })) } : {}),
+    ...(Array.isArray(i.parts) ? { parts: i.parts.slice(0, 30).map((x:any) => ({ name: String(x?.name || "").slice(0, 160), qty: Math.max(1, num(x?.qty) || 1), cost: num(x?.cost), price: num(x?.price), ...(ObjectId.isValid(String(x?.productId)) ? { productId: String(x.productId) } : {}), ...(x?.extra ? { extra: true } : {}), ...(x?.misc ? { misc: true } : {}) })) } : {}),
   }));
 
   body.invoiceNo = await nextNumber(d, "sale");
@@ -116,6 +116,8 @@ export async function POST(req: NextRequest) {
           await products.updateOne({ _id: prod._id }, { $set: { stock: Number(prod.stock || 0) - q, updatedAt: new Date() } }, { session });
           await movements.insertOne({ type: "OUT", productId: String(prod._id), qty: q, reason: `Repair ${repair.tokenNo}`, ref: String(body.invoiceNo || ""), user: sessionUser.u, createdAt: new Date() }, { session });
         }
+        // Misc items (stock ke baghair): sirf cost hisab mein jodo.
+        for (const part of Array.isArray(item.parts) ? item.parts : []) { if (part.misc) item.costPrice = Number(item.costPrice || 0) + Number(part.cost || 0) * Math.max(1, Number(part.qty || 1)); }
         // Sale ke waqt repair mein add ki gayi cheezein: stock se minus.
         for (const part of Array.isArray(item.parts) ? item.parts : []) {
           if (!part.extra || !ObjectId.isValid(String(part.productId))) continue;
