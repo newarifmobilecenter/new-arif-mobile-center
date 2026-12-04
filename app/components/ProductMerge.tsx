@@ -1,5 +1,5 @@
 "use client";
-// GODMODE: do products ko aik karna (Settings).
+// Merge Products: do products ko aik karna (Settings).
 import { useEffect, useMemo, useState } from "react";
 
 type P = { _id: string; name: string; code?: string; barcode?: string; stock?: number; category?: string };
@@ -39,7 +39,7 @@ export default function ProductMerge() {
     setMsg(r.ok ? `✔ "${j.dupName}" ko "${j.keepName}" mein mila diya (stock ${j.stockAdded} add hua).` : `❌ ${j.error || "Merge nahi hua."}`);
     if (r.ok) { setKeep(""); setDup(""); void load(); }
   }
-  return <div className="panel"><h2>⚡ GODMODE — Merge Products</h2>
+  return <div className="panel"><h2>⚡ Merge Products</h2>
     <p style={{ fontSize: 13 }}>Do products (jaise ITEL aur ITEL ka dusra naam) ko <b>aik</b> karein. Jo product <b>rakhna</b> hai wo upar chunein, jo <b>hatana</b> hai wo dusre mein. Hatane wale ka stock aur poori history rakhne wale par aa jati hai.</p>
     <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
       <Pick label="✅ Yeh rakhna hai" list={list} value={keep} onChange={setKeep} exclude={dup} />

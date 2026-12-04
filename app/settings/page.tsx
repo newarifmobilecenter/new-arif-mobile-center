@@ -148,7 +148,7 @@ export default function Settings() {
       {([
         ["Account", [["account", "👤", "Account", "Username aur password badlein"], ["security", "🛡️", "Security & Permissions", "Staff users, passwords aur kis ko kya access"]]],
         ["Appearance", [["theme", "🎨", "Theme", "App ka rang aur look"]]],
-        ["Products", [["rules", "🏷️", "Auto Select Rules", "Product add karte waqt category / brand khud chunna"], ["brands", "🏷️", "Brand Selection", "Brand ke keywords manual set karein"], ["merge", "🧩", "Merge Categories", "Do categories ko aik karein"], ["godmode", "⚡", "GODMODE — Merge Products", "Do products ko aik karein (stock + history saath)"], ["autorate", "💹", "Auto Rate", "Naye product ki pehli purchase par retail / wholesale khud (category ke hisab se)"], ["ratelist", "💡", "Rate List (temporary)", "Purani Excel rate list import, product likhte waqt cost dikhegi"]]],
+        ["Products", [["rules", "🏷️", "Auto Select Rules", "Product add karte waqt category / brand khud chunna"], ["brands", "🏷️", "Brand Selection", "Brand ke keywords manual set karein"], ["merge", "🧩", "Merge Categories", "Do categories ko aik karein"], ["godmode", "⚡", "Merge Products", "Do products ko aik karein (stock + history saath)"], ["autorate", "💹", "Auto Rate", "Naye product ki pehli purchase par retail / wholesale khud (category ke hisab se)"], ["ratelist", "💡", "Rate List (temporary)", "Purani Excel rate list import, product likhte waqt cost dikhegi"]]],
         ["Business", [["shop", "🏪", "Shop", "Dukaan ka naam, pata aur phone"], ["slip", "🧾", "Bill / Slip", "Logo ka text (AML) aur warranty ki details"], ["autoprint", "🖨", "Auto Print", "Staff ki repair slip ka notification aur print is PC par"], ["shortcuts", "⌨️", "Keyboard Shortcuts", "Tez raste (shortcut keys)"]]],
       ] as [string, [string, string, string, string][]][]).map(([g, rows]) => <div key={g}>
         <div className="stGroup">{g}</div>
@@ -158,7 +158,7 @@ export default function Settings() {
       </div>)}
     </div>}
     {sec && <div className="stHome" style={{ maxWidth: 980 }}>
-      <div className="stBar"><button type="button" className="stBack" onClick={() => setSec(null)}>← Settings</button><h2>{({ account: "Account", security: "Security & Permissions", theme: "Theme", rules: "Auto Select Rules", brands: "Brand Selection", merge: "Merge Categories", shop: "Shop", autoprint: "Auto Print", autorate: "Auto Rate", ratelist: "Rate List", godmode: "GODMODE", slip: "Bill / Slip", shortcuts: "Keyboard Shortcuts" } as Record<string, string>)[sec]}</h2></div>
+      <div className="stBar"><button type="button" className="stBack" onClick={() => setSec(null)}>← Settings</button><h2>{({ account: "Account", security: "Security & Permissions", theme: "Theme", rules: "Auto Select Rules", brands: "Brand Selection", merge: "Merge Categories", shop: "Shop", autoprint: "Auto Print", autorate: "Auto Rate", ratelist: "Rate List", godmode: "Merge Products", slip: "Bill / Slip", shortcuts: "Keyboard Shortcuts" } as Record<string, string>)[sec]}</h2></div>
       <div className="stBody">
         {sec === "account" && <UsersPanel part="account" />}
         {sec === "security" && <UsersPanel part="users" />}
