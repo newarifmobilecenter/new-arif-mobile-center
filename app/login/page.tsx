@@ -61,7 +61,7 @@ export default function LoginPage() {
               <rect x="22" y="4" width="106" height="226" rx="22" fill="#12201c" stroke="var(--a)" strokeWidth="3" />
               <rect x="32" y="22" width="86" height="188" rx="12" fill="#06100d" />
               <rect x="58" y="10" width="34" height="5" rx="2.5" fill="#2c4a42" />
-              <text x="75" y="52" textAnchor="middle" fontSize="15" fontWeight="800" fill="var(--a)" fontFamily="Arial,sans-serif" letterSpacing="1">{SHOP.initials}</text>
+              <text x="75" y="52" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--a)" fontFamily="Arial,sans-serif" letterSpacing="1.5">AMLPOS</text>
               <g fill="var(--a)"><ellipse className={styles.eye} cx="55" cy="105" rx="9" ry="12" /><ellipse className={styles.eye} cx="95" cy="105" rx="9" ry="12" /></g>
               <path d={error ? "M56 160 Q75 146 94 160" : "M54 148 Q75 172 96 148"} stroke="var(--a)" strokeWidth="5" fill="none" strokeLinecap="round" />
               <rect x="56" y="218" width="38" height="4" rx="2" fill="#2c4a42" />
