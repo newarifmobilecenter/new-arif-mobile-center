@@ -6,6 +6,7 @@ export const ALT_ROUTES: { code: string; key: string; to: string; label: string 
   { code: "KeyC", key: "C", to: "/customers", label: "Customers" },
   { code: "KeyV", key: "V", to: "/vouchers", label: "Vouchers" },
   { code: "KeyA", key: "A", to: "/repairs/new", label: "Repair Receiving Slip" },
+  { code: "KeyN", key: "N", to: "/repairs/new", label: "New Mobile Repair" },
   { code: "KeyD", key: "D", to: "/daily-summary", label: "Daily Summary" },
   { code: "KeyO", key: "O", to: "/orders", label: "Order Book" },
 ];

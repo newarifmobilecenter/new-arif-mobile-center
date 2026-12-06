@@ -92,6 +92,7 @@ export default function POS() {
   const [showHeld, setShowHeld] = useState(false);
   const [heldBills, setHeldBills] = useState<HeldBill[]>([]);
   const [done, setDone] = useState<any>(null);
+  const [doneMode, setDoneMode] = useState<"view" | "share">("view");
   // Sawal wala dialog (Yes/No jaise options) — promise ke zariye jawab milta hai.
   const [dlg, setDlg] = useState<null | { title: string; text?: string; options: { label: string; cls?: string }[]; resolve: (i: number) => void }>(null);
   const askChoice = (title: string, options: { label: string; cls?: string }[], text?: string) => new Promise<number>(resolve => setDlg({ title, text, options, resolve }));
@@ -504,16 +505,19 @@ export default function POS() {
     const saved = await response.json();
     if (!response.ok) return alert(saved.error || "Sale failed");
 
-    let doPrint = !!printSize;
-    if (!printSize) {
-      const pr = await askChoice("Invoice print karna hai?", [{ label: "Yes (Print)", cls: "green" }, { label: "No" }], "Do You Want To Print Invoice?");
-      if (pr === 0) { doPrint = true; setPrintSize("thermal"); }
-    }
-    setDone(editId ? { ...sale, ...saved, invoiceNo: saved.invoiceNo || sale.invoiceNo } : { ...sale, ...saved });
+    const doneObj = editId ? { ...sale, ...saved, invoiceNo: saved.invoiceNo || sale.invoiceNo } : { ...sale, ...saved };
+    // Pehle poochho: Print / WhatsApp PNG / View Bill / No — bill ka page tab hi khulega jab aap kahein
+    let choice = printSize ? 0 : -1;
+    if (!printSize) choice = await askChoice("Invoice print karna hai?", [{ label: "Yes (Print)", cls: "green" }, { label: "📲 WhatsApp PNG Share" }, { label: "🧾 View Bill" }, { label: "No" }], "Do You Want To Print Invoice?");
+    const doPrint = choice === 0;
+    if (choice === 0 && !printSize) setPrintSize("thermal");
+    if (choice === 1) setDoneMode("share"); else setDoneMode("view");
+    if (choice >= 0 && choice <= 2) setDone(doneObj);
     await load();
     if (doPrint) await new Promise<void>(res => { const f = () => { window.removeEventListener("afterprint", f); res(); }; window.addEventListener("afterprint", f); window.setTimeout(f, 120000); });
     const nw = await askChoice("Naya invoice banana hai?", [{ label: "Yes (New Invoice)", cls: "green" }, { label: "No" }], "Do You Want To Make New Invoice?");
     if (nw === 0) window.location.assign("/pos");
+    else if (choice === 3) { setDoneMode("view"); setDone(doneObj); }
   }
 
   const completeRef = useRef(complete); completeRef.current = complete;
@@ -533,11 +537,17 @@ export default function POS() {
         {printSize === "a5" && <style>{`@media print{@page{size:A5;margin:10mm}.receipt{width:100%!important;max-width:none!important}}`}</style>}
         <div className="nav no-print">
           <Link href="/">← Dashboard</Link>
+          <Link className="btn green" href="/pos">➕ New Sale</Link>
           <button className="btn" onClick={() => window.print()}>🖨 Print Record</button>
           <ShareBtns target=".receipt" name={`Invoice-${done.invoiceNo || "sale"}`} className="btn" white={false} />
           <Link className="btn" href={`/invoice/${done._id}`}>Invoice Details</Link>
           <Link className="btn green" href="/pos">New Record</Link>
         </div>
+        {doneMode === "share" && <div className="no-print" style={{ margin: "10px auto", padding: 14, maxWidth: 420, textAlign: "center", border: "1px solid #22d3ee", borderRadius: 12 }}>
+          <h2 style={{ margin: "0 0 8px" }}>📲 Bill share karein</h2>
+          <p style={{ margin: "0 0 10px", opacity: .8, fontSize: 13 }}>Invoice {done.invoiceNo} · Rs. {Number(done.total ?? done.netTotal ?? 0).toLocaleString("en-US")}</p>
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}><ShareBtns target=".receipt" name={`Invoice-${done.invoiceNo || "sale"}`} className="btn green" white={false} /></div>
+        </div>}
         <SaleReceipt sale={done} customerName={selectedCustomer?.name} customerPhone={selectedCustomer?.phone} thermal={printSize !== "a4" && printSize !== "a5"} />
       </main>
     );

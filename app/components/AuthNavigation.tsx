@@ -57,6 +57,7 @@ export default function AuthNavigation() {
       if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return;
       const to = routes[e.code];
       if (!to) return;
+      if (e.code === "KeyN" && pathname.startsWith("/admin")) return; // Product page ka apna Alt+N (New) hai
       e.preventDefault();
       if (pathname !== to) router.push(to);
     };

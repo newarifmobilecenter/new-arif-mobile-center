@@ -6,6 +6,7 @@ import AutoBackup from "./components/AutoBackup";
 import NegativeStockReminder from "./components/NegativeStockReminder";
 import AutoPrintJobs from "./components/AutoPrintJobs";
 import Toaster from "./components/Toaster";
+import BusyIndicator from "./components/BusyIndicator";
 import "./globals.css";
 import "./light-theme.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/themes";
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="ur" dir="ltr" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} /></head>
       <body>
+        <BusyIndicator />
         <AuthNavigation />
         <AutoBackup />
         <NegativeStockReminder />
