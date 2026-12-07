@@ -9,6 +9,7 @@ import Toaster from "./components/Toaster";
 import BusyIndicator from "./components/BusyIndicator";
 import "./globals.css";
 import "./light-theme.css";
+import "./light-premium.css";
 import { THEME_BOOT_SCRIPT } from "@/lib/themes";
 
 export const metadata: Metadata = {
