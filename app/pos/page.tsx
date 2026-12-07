@@ -582,8 +582,8 @@ export default function POS() {
     const softQty = soft.reduce((n, h) => n + Number(h.qty || 0), 0);
     const who = (list: any[]) => list.map((h) => `${h.token} (${h.customerName || h.model})`).join(", ");
     if (stock - hardQty - inCartQty < 1) {
-      notify(`${p.name || p.model}: ${who(hard)} pe lagi hui hai. Is ka bill New Sale ke Repair box se hoga, alag sale nahi ho sakti.`, { title: "Part mobile pe lagi hui hai", kind: "danger" });
-      return false;
+      // Pehle yahan sale band thi; ab warning ke saath ijazat (khata/udhaar mein dena ho to).
+      return window.confirm(`${p.name || p.model}: stock ${stock} hai aur ${who(hard)} pe lagi hui hai.\n\nPhir bhi alag sale mein dalna hai? (stock minus ho jayega, repair ka bill alag rahega)`);
     }
     if (softQty > 0 && stock - hardQty - softQty - inCartQty < 1) {
       return window.confirm(`${p.name || p.model}: stock ${stock} hai, lekin ${who(soft)} repair mein lagana hai.\n\nPhir bhi sale karein?`);
