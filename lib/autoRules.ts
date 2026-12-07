@@ -37,14 +37,26 @@ function wordHit(kw: string, name: string, toks: string[]) {
   return toks.some(t => t.startsWith(k));
 }
 
-export function ruleMatches(rule: AutoRule, name: string) {
+/** Rule match hone par us ki sab se khaas (zyada + wale words) group ka size; match na ho to 0. */
+export function ruleScore(rule: AutoRule, name: string) {
   const toks = tokens(name);
-  return rule.keywords.split(",").some(group => { const need = group.split("+").map(s => s.trim()).filter(Boolean); return need.length > 0 && need.every(k => wordHit(k, name, toks)); });
+  let best = 0;
+  for (const group of rule.keywords.split(",")) {
+    const need = group.split("+").map(s => s.trim()).filter(Boolean);
+    if (need.length > best && need.every(k => wordHit(k, name, toks))) best = need.length;
+  }
+  return best;
 }
 
-/** First matching rule wins. Empty fields in the rule are left untouched. */
+export function ruleMatches(rule: AutoRule, name: string) {
+  return ruleScore(rule, name) > 0;
+}
+
+/** Sab se khaas rule jeetta hai (jaise lcd+frame, sirf lcd se pehle). Barabar hon to list mein jo pehle ho. */
 export function applyRules(name: string, rules: AutoRule[]) {
-  return rules.find(r => ruleMatches(r, name)) || null;
+  let best: AutoRule | null = null, bs = 0;
+  for (const r of rules) { const sc = ruleScore(r, name); if (sc > bs) { best = r; bs = sc; } }
+  return best;
 }
 
 // Aam mobile brands: agar list mein na bhi hon to naam se pehchan liye jate hain.
