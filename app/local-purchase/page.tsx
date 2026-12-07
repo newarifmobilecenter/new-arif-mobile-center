@@ -2,6 +2,7 @@
 import { SHOP } from "@/lib/shop";
 import { shareLive } from "@/lib/shareSlip";
 import { printVoucher, shareVoucher } from "@/lib/voucherPrint";
+import { printHtml } from "@/lib/shareSlip";
 import { notify } from "@/lib/toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -42,7 +43,12 @@ export default function LocalPurchase() {
   const [payVoucher, setPayVoucher] = useState<any>(null);
   const [slip, setSlip] = useState<any>(null);
   const shareSlipImg = (rec: any, mode: "png" | "whatsapp") => { setSlip({ rec, size: "thermal" }); setTimeout(() => { void shareLive(document.querySelector(".lpSlip") as HTMLElement | null, mode, `Slip-${rec.invoiceNo}`, `${SHOP.nameUpper}\nSlip ${rec.invoiceNo}`, { white: false, width: 300 }).catch(() => notify("Image nahi ban saki.", { kind: "danger" })); }, 250); };
-  const printSlip = (rec: any, size: string) => { setSlip({ rec, size }); setTimeout(() => window.print(), 150); };
+  const printSlip = (rec: any, size: string) => { setSlip({ rec, size }); setTimeout(() => {
+    const el = document.querySelector(".lpSlip") as HTMLElement | null; if (!el) return;
+    const css = Array.from(el.querySelectorAll("style")).map((x) => (x.textContent || "").replace(/@media print\{@page\{[^}]*\}/, "@media all{")).join("\n") + ".lpSlip{display:block!important}";
+    const clone = el.cloneNode(true) as HTMLElement; clone.querySelectorAll("style").forEach((x) => x.remove());
+    printHtml(clone.outerHTML, css, "Local Purchase Slip", size === "a4" ? "@page{size:A4;margin:10mm}" : size === "a5" ? "@page{size:A5;margin:10mm}" : "@page{size:auto;margin:0}");
+  }, 150); };
   const slipOf = (h: any) => ({ invoiceNo: h.invoiceNo, date: h.createdAt || new Date().toISOString(), customerName: h.supplierName || customers.find((c) => String(c._id) === String(h.customerId))?.name || "", phone: (customers.find((c) => String(c._id) === String(h.customerId)) || {}).phone || (customers.find((c) => String(c._id) === String(h.customerId)) || {}).phoneNo || "", items: h.items || [], total: h.total, paid: h.paid, adjusted: h.adjusted, remaining: h.remaining, prevBalance: h.prevBalance, newBalance: h.newBalance, account: h.paymentMethod || "Cash", note: h.note || "" });
 
   const load = async () => {
@@ -232,7 +238,7 @@ export default function LocalPurchase() {
       </div>
     </div>}
     {slip && <div className={`${styles.printSheet} lpSlip`} style={{ width: slip.size === "thermal" ? "72mm" : slip.size === "a5" ? "148mm" : "190mm" }}>
-      <style>{`.lpSlip{display:none}@media print{@page{size:${slip.size === "a4" ? "A4" : slip.size === "a5" ? "A5" : "auto"};margin:${slip.size === "thermal" ? "0" : "10mm"}}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}main:has(.lpSlip)>:not(.lpSlip){display:none!important}main:has(.lpSlip){height:auto!important;min-height:0!important;display:block!important;border:0!important;background:#fff!important}.lpSlip{display:block;color:#000;background:#fff;font:${slip.size === "thermal" ? "11px" : "13px"} Arial,sans-serif;padding:${slip.size === "thermal" ? "2mm 3mm" : "0"};box-sizing:content-box}.lpSlip h2,.lpSlip h3,.lpSlip p{margin:2px 0;text-align:center}.lpSlip table{width:100%;border-collapse:collapse}.lpSlip th,.lpSlip td{border-bottom:1px solid #999;padding:2px 3px;text-align:left}.lpSlip td.r,.lpSlip th.r{text-align:right}.lpSlip .tot div{display:flex;justify-content:space-between;padding:1px 0}.lpSlip .sig{display:flex;justify-content:space-between;margin-top:22px}}`}</style>
+      <style>{`.lpSlip{display:none}.lpSlip{color:#000;background:#fff;font:${slip.size === "thermal" ? "11px" : "13px"} Arial,sans-serif;padding:${slip.size === "thermal" ? "2mm 3mm" : "0"};box-sizing:content-box}.lpSlip h2,.lpSlip h3,.lpSlip p{margin:2px 0;text-align:center}.lpSlip table{width:100%;border-collapse:collapse}.lpSlip th,.lpSlip td{border-bottom:1px solid #999;padding:2px 3px;text-align:left}.lpSlip td.r,.lpSlip th.r{text-align:right}.lpSlip .tot div{display:flex;justify-content:space-between;padding:1px 0}.lpSlip .sig{display:flex;justify-content:space-between;margin-top:22px}@media print{@page{size:${slip.size === "a4" ? "A4" : slip.size === "a5" ? "A5" : "auto"};margin:${slip.size === "thermal" ? "0" : "10mm"}}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}main:has(.lpSlip)>:not(.lpSlip){display:none!important}main:has(.lpSlip){height:auto!important;min-height:0!important;display:block!important;border:0!important;background:#fff!important}.lpSlip{display:block;color:#000;background:#fff;font:${slip.size === "thermal" ? "11px" : "13px"} Arial,sans-serif;padding:${slip.size === "thermal" ? "2mm 3mm" : "0"};box-sizing:content-box}.lpSlip h2,.lpSlip h3,.lpSlip p{margin:2px 0;text-align:center}.lpSlip table{width:100%;border-collapse:collapse}.lpSlip th,.lpSlip td{border-bottom:1px solid #999;padding:2px 3px;text-align:left}.lpSlip td.r,.lpSlip th.r{text-align:right}.lpSlip .tot div{display:flex;justify-content:space-between;padding:1px 0}.lpSlip .sig{display:flex;justify-content:space-between;margin-top:22px}}`}</style>
       <h2>{SHOP.nameUpper}</h2><h3>LOCAL PURCHASE SLIP</h3>
       <p>{SHOP.address}</p>
       <p style={{ textAlign: "left" }}>No: <b>{slip.rec.invoiceNo}</b> &nbsp; Date: {localDay(slip.rec.date)}</p>
