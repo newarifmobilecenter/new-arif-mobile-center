@@ -45,7 +45,7 @@ export function voucherBody(v: any) {
   return `<div class="vr">
   <div class="head"><div class="logo"><b>${logoLinesOf(cachedBill(), SHOP.logoLines).map(esc).join("<br>")}</b></div><div class="brand"><div class="name">${esc(SHOP.shortUpper)}</div><div class="svc">SALES | REPAIRING | ACCESSORIES | SOFTWARE</div></div></div>
   <div class="tag">Your Phone Our Care</div>
-  <div class="bar t">${esc(k.title)}</div>
+  <div class="bar t">${esc(k.title)}</div>${v?.status === "CANCELLED" ? `<div style="text-align:center;font-weight:900;font-size:20px;color:#b91c1c;border:3px solid #b91c1c;margin:6px 0;padding:3px;letter-spacing:3px">CANCELLED</div>` : ""}
   <div class="meta"><div><span>Voucher No</span><b class="no">${esc(v?.voucherNo || "-")}</b></div><div><span>Date</span><b>${esc(date)}</b></div><div><span>Time</span><b>${esc(time)}</b></div><div><span>Account</span><b>${esc(v?.account || "-")}</b></div></div>
   <div class="party">${esc(v?.partyType === "walking" ? "Walking Customer" : v?.partyType === "supplier" ? "Supplier" : v?.partyType === "customer" ? "Customer" : "Party")}<b>${esc(v?.partyName || "-")}</b>${v?.phone ? `<span>${esc(v.phone)}</span>` : ""}</div>
   <div class="tot">

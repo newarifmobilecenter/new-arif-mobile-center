@@ -5,7 +5,7 @@ import { REPAIR_COLLECTION } from "./repairs";
 
 export type VoucherKind = "CUSTOMER_RECEIVE" | "WALKING_RECEIVE" | "SUPPLIER_PAY" | "PARTY_PAY" | "RECEIVE" | "PAY" | "OWNER_PAY" | "OLD_BALANCE_CUSTOMER" | "OLD_BALANCE_SUPPLIER";
 
-export async function createVoucher(d: Db, v: { kind: VoucherKind; partyType: string; partyId?: string; partyName: string; phone?: string; amount: number; account?: string; note?: string; prevBalance?: number | null; newBalance?: number | null; user: string; createdAt?: Date }, session?: ClientSession) {
+export async function createVoucher(d: Db, v: { kind: VoucherKind; partyType: string; partyId?: string; partyName: string; phone?: string; amount: number; account?: string; note?: string; prevBalance?: number | null; newBalance?: number | null; allocations?: { col: string; id: string; amount: number }[]; user: string; createdAt?: Date }, session?: ClientSession) {
   const voucherNo = await nextNumber(d, "voucher", session);
   const doc = { voucherNo, ...v, account: v.account || "", note: v.note || "", prevBalance: v.prevBalance ?? null, newBalance: v.newBalance ?? null, createdAt: v.createdAt || new Date() };
   const r = await d.collection("vouchers").insertOne(doc, session ? { session } : undefined);

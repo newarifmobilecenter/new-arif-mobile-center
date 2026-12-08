@@ -19,6 +19,7 @@ const KIND_NAME: Record<string, string> = { CUSTOMER_RECEIVE: "Customer Wasooli"
 export default function Vouchers() {
   const [tab, setTab] = useState<Tab>("due");
   const [vouchers, setVouchers] = useState<any[]>([]);
+  const [admin, setAdmin] = useState(false);
   const [customers, setCustomers] = useState<any[]>([]);
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [walking, setWalking] = useState<any[]>([]);
@@ -91,6 +92,38 @@ export default function Vouchers() {
     } catch (e: any) { setMsg({ t: e.message, ok: false }); } finally { setBusy(false); }
   }
   const bad = (t: string) => setMsg({ t, ok: false });
+
+  useEffect(() => { fetch("/api/auth/session", { cache: "no-store" }).then((r) => r.json()).then((x) => setAdmin(x?.role === "ADMIN")).catch(() => {}); }, []);
+
+  // Put the old voucher's values back into the form so the corrected voucher can be saved right away.
+  function prefill(r: any, keepParty: boolean) {
+    const pid = keepParty ? String(r.partyId || "") : "", nm = keepParty ? String(r.partyName || "") : "";
+    setAmount(String(r.amount || "")); setAccount(r.account || "Cash"); setNote(`Replaces ${r.voucherNo}`);
+    if (r.kind === "CUSTOMER_RECEIVE") { setTab("due"); setCustomerId(pid); }
+    else if (r.kind === "WALKING_RECEIVE") { setTab("walk"); setWalkId(pid); }
+    else if (r.kind === "SUPPLIER_PAY") { setTab("pay"); setPartyKind("supplier"); setPartyId(pid); }
+    else if (r.kind === "PARTY_PAY") { setTab("pay"); setPartyKind("customer"); setPartyId(pid); }
+    else if (r.kind === "OWNER_PAY") { setTab("owner"); setName(nm); }
+    else { setTab("gen"); setGenType(r.kind === "PAY" ? "OUT" : "IN"); setName(nm); }
+  }
+
+  // mode: cancel only / edit (cancel + re-enter same party) / party (cancel + choose the correct party)
+  async function cancelV(r: any, mode: "cancel" | "edit" | "party") {
+    const what = mode === "cancel" ? "Cancel" : mode === "edit" ? "Cancel and re-enter" : "Cancel and change the party of";
+    const reason = window.prompt(`${what} voucher ${r.voucherNo} (Rs. ${money(r.amount)} - ${r.partyName || "-"})?\n\nThe payment will be reversed and the voucher will stay in the list marked CANCELLED.\nWrite the reason:`, mode === "edit" ? "Wrong amount / detail" : mode === "party" ? "Wrong party" : "");
+    if (reason === null) return;
+    if (!reason.trim()) return bad("Please write a reason for cancelling.");
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch("/api/vouchers/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r._id, reason: reason.trim() }) });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Could not cancel the voucher.");
+      void loadBal(); await load();
+      const note = d.voucher?.cancelExact === false ? " This is an older voucher, so the payment was taken back from the most recent credit entries. Please check the customer ledger." : "";
+      if (mode !== "cancel") prefill(r, mode === "edit");
+      setTimeout(() => setMsg({ t: `Voucher ${r.voucherNo} cancelled.${mode === "cancel" ? "" : mode === "edit" ? " Correct the details below and save." : " Choose the correct party below and save."}${note}`, ok: true }), 60);
+    } catch (e: any) { setMsg({ t: e.message, ok: false }); } finally { setBusy(false); }
+  }
 
   function save() {
     if (!(amt > 0)) return bad("Amount likhein.");
@@ -168,7 +201,7 @@ export default function Vouchers() {
           {oldEntries.map((x) => <tr key={x._id}><td>{localDay(x.createdAt)}</td><td>{x.invoiceNo}</td><td>{x.cashRef || x.supplierName}{x.supplierId ? " (supplier)" : ""}</td><td className={styles.num}>{money(x.total)}</td><td className={styles.num}>{money(x.remaining)}</td></tr>)}{!oldEntries.length && <tr><td colSpan={5} style={{ color: "#94a3b8", textAlign: "center" }}>Abhi koi purani entry nahi.</td></tr>}</tbody></table></div></>}
         <h2>Recent Vouchers</h2>
         <div className={styles.wrap} style={{ maxHeight: last ? "26vh" : "62vh" }}><table className={styles.tbl}><thead><tr><th>Date</th><th>No</th><th>Type</th><th>Party</th><th className={styles.num}>Amount</th><th className={styles.num}>Pichla</th><th className={styles.num}>Maujooda</th><th></th></tr></thead><tbody>
-          {vouchers.slice(0, 100).map((r) => <tr key={r._id}><td>{localDay(r.createdAt)}</td><td>{r.voucherNo}</td><td>{KIND_NAME[r.kind] || r.kind}</td><td>{r.partyName || "-"}</td><td className={styles.num}>{money(r.amount)}</td><td className={styles.num}>{r.prevBalance == null ? "-" : money(r.prevBalance)}</td><td className={styles.num}>{r.newBalance == null ? "-" : money(r.newBalance)}</td><td><button className={styles.alt} onClick={() => { setLast(r); printVoucher(r); }}>🖨</button> <button className={styles.alt} title="WhatsApp" onClick={() => shareIt(r, "whatsapp")}>📲</button> <button className={styles.alt} title="PNG" onClick={() => shareIt(r, "png")}>🖼</button></td></tr>)}
+          {vouchers.slice(0, 100).map((r) => <tr key={r._id} style={r.status === "CANCELLED" ? { opacity: .55, textDecoration: "line-through" } : undefined} title={r.status === "CANCELLED" ? `Cancelled by ${r.cancelledBy || "-"}: ${r.cancelReason || ""}` : undefined}><td>{localDay(r.createdAt)}</td><td>{r.voucherNo}</td><td>{KIND_NAME[r.kind] || r.kind}{r.status === "CANCELLED" && <b style={{ color: "#dc2626", textDecoration: "none", display: "inline-block", marginLeft: 6 }}>CANCELLED</b>}</td><td>{r.partyName || "-"}</td><td className={styles.num}>{money(r.amount)}</td><td className={styles.num}>{r.prevBalance == null ? "-" : money(r.prevBalance)}</td><td className={styles.num}>{r.newBalance == null ? "-" : money(r.newBalance)}</td><td><button className={styles.alt} onClick={() => { setLast(r); printVoucher(r); }}>🖨</button> <button className={styles.alt} title="WhatsApp" onClick={() => shareIt(r, "whatsapp")}>📲</button> <button className={styles.alt} title="PNG" onClick={() => shareIt(r, "png")}>🖼</button>{admin && r.status !== "CANCELLED" && !String(r.kind).startsWith("OLD_BALANCE") && <> <button className={styles.alt} disabled={busy} title="Edit: cancel this voucher and re-enter it" onClick={() => void cancelV(r, "edit")}>✏ Edit</button> <button className={styles.alt} disabled={busy} title="Wrong party: cancel and choose the correct one" onClick={() => void cancelV(r, "party")}>👤 Change Party</button> <button className={styles.alt} disabled={busy} title="Cancel this voucher" onClick={() => void cancelV(r, "cancel")}>✖ Cancel</button></>}</td></tr>)}
           {!vouchers.length && <tr><td colSpan={8} style={{ color: "#94a3b8", textAlign: "center", padding: 14 }}>Abhi koi voucher nahi (naye vouchers yahan aayenge).</td></tr>}</tbody></table></div>
       </div>
     </section>

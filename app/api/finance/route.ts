@@ -127,11 +127,11 @@ export async function POST(req: NextRequest) {
       if (!ObjectId.isValid(supplierId) || !(amount > 0)) return fail("Party aur amount sahi likhein.");
       const sp = await d.collection(byCustomer ? "customers" : "suppliers").findOne({ _id: new ObjectId(supplierId) });
       if (!sp) return fail("Supplier nahi mila.", 404);
-      let applied = 0, left = amount, prev = 0; let voucher: any = null;
+      let applied = 0, left = amount, prev = 0; let voucher: any = null; let allocs: any[] = [];
       const s = client.startSession();
       try {
         await s.withTransaction(async () => {
-          applied = 0; left = amount;
+          applied = 0; left = amount; allocs = [];
           const rows = await d.collection("purchases").find(byCustomer ? { kind: "LOCAL", customerId: supplierId, remaining: { $gt: 0 } } : { supplierId, remaining: { $gt: 0 } }, { session: s }).sort({ createdAt: 1 }).toArray();
           prev = rows.reduce((a: number, x: any) => a + Number(x.remaining || 0), 0);
           for (const p of rows) {
@@ -139,10 +139,10 @@ export async function POST(req: NextRequest) {
             const due = Number(p.remaining || 0), use = Math.min(due, left);
             const r = await d.collection("purchases").updateOne({ _id: p._id, remaining: { $gte: use } }, { $inc: { paid: use }, $set: { remaining: Math.round((due - use) * 100) / 100, status: due - use > 0 ? "credit" : "paid", updatedAt: new Date() } }, { session: s });
             if (r.modifiedCount !== 1) throw new Error("Payment conflict, dobara try karein.");
-            applied += use; left -= use;
+            applied += use; left -= use; allocs.push({ col: "purchases", id: String(p._id), amount: use });
           }
           if (applied <= 0) throw new Error("Is supplier ka koi baqi nahi hai.");
-          voucher = await createVoucher(d, { kind: byCustomer ? "PARTY_PAY" : "SUPPLIER_PAY", partyType: byCustomer ? "customer" : "supplier", partyId: supplierId, partyName: String(sp.name || ""), phone: String(sp.phone || sp.phoneNo || ""), amount: applied, account, note: txt(b.ref, 60), prevBalance: prev, newBalance: prev - applied, user: user.u, createdAt: at }, s);
+          voucher = await createVoucher(d, { kind: byCustomer ? "PARTY_PAY" : "SUPPLIER_PAY", partyType: byCustomer ? "customer" : "supplier", partyId: supplierId, partyName: String(sp.name || ""), phone: String(sp.phone || sp.phoneNo || ""), amount: applied, account, note: txt(b.ref, 60), prevBalance: prev, newBalance: prev - applied, allocations: allocs, user: user.u, createdAt: at }, s);
           await d.collection("transactions").insertOne({ type: "OUT", account, amount: applied, ...(byCustomer ? { customerId: supplierId } : { supplierId }), party: sp.name || "", ref: txt(b.ref, 60) || null, note: byCustomer ? "Local purchase payment" : "Supplier payment", voucherType: "PAY", user: user.u, createdAt: at }, { session: s });
         });
       } catch (e: any) { return fail(e?.message || "Payment save nahi hui."); } finally { await s.endSession(); }
@@ -154,11 +154,11 @@ export async function POST(req: NextRequest) {
       if (!ObjectId.isValid(walkingId) || !(amount > 0)) return fail("Walking customer aur amount sahi likhein.");
       const w = await d.collection("walkingCustomers").findOne({ _id: new ObjectId(walkingId) });
       if (!w) return fail("Walking customer nahi mila.", 404);
-      let applied = 0, left = amount, prev = 0; let voucher: any = null;
+      let applied = 0, left = amount, prev = 0; let voucher: any = null; let allocs: any[] = [];
       const s = client.startSession();
       try {
         await s.withTransaction(async () => {
-          applied = 0; left = amount;
+          applied = 0; left = amount; allocs = [];
           prev = await walkingBalance(d, walkingId, s);
           if (amount > prev + 0.0001) throw new Error(`Is walking customer ka baqi sirf Rs. ${prev} hai.`);
           const sales = await d.collection("sales").find({ walkingId, status: { $ne: "cancelled" }, remaining: { $gt: 0 } }, { session: s }).sort({ createdAt: 1 }).toArray();
@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
             const due = Number(sale.remaining || 0), use = Math.min(due, left);
             const r = await d.collection("sales").updateOne({ _id: sale._id, remaining: { $gte: use } }, { $inc: { paid: use }, $set: { remaining: Math.round((due - use) * 100) / 100, status: due - use > 0 ? "credit" : "paid", updatedAt: new Date() } }, { session: s });
             if (r.modifiedCount !== 1) throw new Error("Payment conflict, dobara try karein.");
-            applied += use; left -= use;
+            applied += use; left -= use; allocs.push({ col: "sales", id: String(sale._id), amount: use });
           }
           const reps = await d.collection(REPAIR_COLLECTION).find({ recordType: "REPAIR", deletedAt: null, walkingId, remaining: { $gt: 0 } }, { session: s }).sort({ receivedAt: 1, createdAt: 1 }).toArray();
           for (const rp of reps) {
@@ -176,10 +176,10 @@ export async function POST(req: NextRequest) {
             const hist = [...(rp.paymentHistory || []), { amount: use, paymentMethod: account === "Bank" ? "Bank" : account, type: "CUSTOMER_PAYMENT", reference: txt(b.ref, 60) || null, at: new Date(), user: user.u }];
             const r = await d.collection(REPAIR_COLLECTION).updateOne({ _id: rp._id, remaining: { $gte: use } }, { $inc: { paid: use }, $set: { remaining, paymentStatus: remaining > 0 ? "PAYMENT_DUE" : "PAID", paymentHistory: hist, updatedAt: new Date(), updatedBy: user.u } }, { session: s });
             if (r.modifiedCount !== 1) throw new Error("Payment conflict, dobara try karein.");
-            applied += use; left -= use;
+            applied += use; left -= use; allocs.push({ col: "repairs", id: String(rp._id), amount: use });
           }
           if (applied <= 0) throw new Error("Is walking customer ka koi baqi nahi hai.");
-          voucher = await createVoucher(d, { kind: "WALKING_RECEIVE", partyType: "walking", partyId: walkingId, partyName: String(w.name || ""), phone: String(w.phone || ""), amount: applied, account, note: txt(b.ref, 60), prevBalance: prev, newBalance: prev - applied, user: user.u, createdAt: at }, s);
+          voucher = await createVoucher(d, { kind: "WALKING_RECEIVE", partyType: "walking", partyId: walkingId, partyName: String(w.name || ""), phone: String(w.phone || ""), amount: applied, account, note: txt(b.ref, 60), prevBalance: prev, newBalance: prev - applied, allocations: allocs, user: user.u, createdAt: at }, s);
           await d.collection("transactions").insertOne({ type: "IN", account, amount: applied, walkingId, party: String(w.name || ""), ref: voucher.voucherNo, note: "Walking customer payment", voucherType: "WALKING_RECEIVE", user: user.u, createdAt: at }, { session: s });
         });
       } catch (e: any) { return fail(e?.message || "Payment save nahi hui."); } finally { await s.endSession(); }
@@ -192,7 +192,7 @@ export async function POST(req: NextRequest) {
       const s = client.startSession(); let voucher: any = null;
       try {
         await s.withTransaction(async () => {
-          voucher = await createVoucher(d, { kind: "OWNER_PAY", partyType: "owner", partyName: party, amount, account, note: txt(b.note, 300), user: user.u, createdAt: at }, s);
+          voucher = await createVoucher(d, { kind: "OWNER_PAY", partyType: "owner", partyName: party, amount, account, allocations: [], note: txt(b.note, 300), user: user.u, createdAt: at }, s);
           await d.collection("transactions").insertOne({ type: "OUT", account, amount, party, ref: voucher.voucherNo, note: txt(b.note, 300), voucherType: "OWNER_WITHDRAWAL", user: user.u, createdAt: at }, { session: s });
         });
       } finally { await s.endSession(); }
@@ -206,7 +206,7 @@ export async function POST(req: NextRequest) {
       const s = client.startSession(); let voucher: any = null;
       try {
         await s.withTransaction(async () => {
-          voucher = await createVoucher(d, { kind: type === "IN" ? "RECEIVE" : "PAY", partyType: "other", partyName: party, amount, account, note: txt(b.note, 300), user: user.u, createdAt: at }, s);
+          voucher = await createVoucher(d, { kind: type === "IN" ? "RECEIVE" : "PAY", partyType: "other", partyName: party, amount, account, allocations: [], note: txt(b.note, 300), user: user.u, createdAt: at }, s);
           await d.collection("transactions").insertOne({ type, account, amount, party, ref: voucher.voucherNo, note: txt(b.note, 300), voucherType: type === "IN" ? "RECEIVE" : "PAY", user: user.u, createdAt: at }, { session: s });
         });
       } finally { await s.endSession(); }
