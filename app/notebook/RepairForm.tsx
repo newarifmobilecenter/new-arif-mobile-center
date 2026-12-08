@@ -8,6 +8,8 @@ import styles from "./notebook.module.css";
 import { suggestParts } from "@/lib/partMatch";
 import { notify } from "@/lib/toast";
 import { analyzeFault } from "@/lib/orderBook";
+import { useBill } from "@/lib/useBill";
+import { calcRates } from "@/lib/billSettings";
 
 const accessories = ["SIM", "Memory Card", "Simtray", "Battery", "Other"];
 const mobileTypes = ["Android", "iPhone", "Keypad", "Other"];
@@ -51,6 +53,8 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
   const [pick, setPick] = useState<Record<string, boolean>>({});
   const [extra, setExtra] = useState<string[]>([]);
   const [partSearch, setPartSearch] = useState("");
+  const [rates, setRates] = useState<Record<string, string>>({}); // part ka rate (is repair ke liye)
+  const bill = useBill();
   const warned = useRef<Set<string>>(new Set());
   const [orderOff, setOrderOff] = useState<Record<string, boolean>>({});
   const needs = analyzeFault(products, holds, model, fault);
@@ -61,6 +65,11 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
   const isOn = (p: any) => pick[p._id] ?? (extra.includes(String(p._id)) || availableOf(p) > 0);
   const chosen = candidates.filter(isOn);
   const partMatches = partSearch.trim().length >= 2 ? products.filter((p) => `${p.name || ""} ${p.code || ""} ${p.barcode || ""}`.toLowerCase().includes(partSearch.trim().toLowerCase())).slice(0, 8) : [];
+  const costOf = (p: any) => Number(p.costPrice || 0);
+  const baseRate = (p: any) => Number(p.price ?? p.salePrice ?? p.retailPrice ?? 0);
+  const rateOf = (p: any) => { const v = rates[String(p._id)]; return v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : baseRate(p); };
+  const autoOf = (p: any) => Number(calcRates(costOf(p), String(p.category || ""), bill).retail || 0);
+  const itemsTotal = chosen.reduce((a, p) => a + rateOf(p), 0), itemsCost = chosen.reduce((a, p) => a + costOf(p), 0);
   const remaining = Math.max(0, Number(totalBill || 0) - Number(paid || 0));
   const paymentStatus = remaining > 0 ? "PAYMENT_DUE" : "PAID";
 
@@ -139,7 +148,7 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
           accessories: receivedAccessories, imei, devicePassword,
           expectedReadyAt: new Date(readyValue).toISOString(), totalBill: Number(totalBill), paid: Number(paid),
           paymentMethod, paymentReminderDate: remaining > 0 ? reminderDate() : "", deliveryMode,
-          parts: chosen.map((p) => ({ productId: String(p._id), name: String(p.name || ""), qty: 1 })),
+          parts: chosen.map((p) => ({ productId: String(p._id), name: String(p.name || ""), qty: 1, price: rateOf(p) })),
           remarks, shopkeeper: shop.shopkeeper.trim() || SHOP_KEEPERS[0].name, shopPhone: shop.phone || SHOP_KEEPERS[0].phone, shopAddress: shop.address,
         }),
       });
@@ -197,7 +206,17 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
         <b>{p.name}</b><span className={styles.muted}>Stock {Number(p.stock || 0)}</span>
         {hs.length > 0 && <span style={{ color: "#fbbf24" }}>• {hs.map((h: any) => `${h.token} ke liye reserved`).join(", ")}</span>}
         <span style={{ marginLeft: "auto", fontWeight: 700, color: av < 1 ? "#f87171" : "#4ade80" }}>{av < 1 ? "⚠ Available 0" : `Available ${av}`}</span>
+        {isOn(p) && <span style={{ flexBasis: "100%", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", paddingLeft: 26 }} onClick={(event) => event.preventDefault()}>
+          <span className={styles.muted}>Cost Rs. {costOf(p)}</span>
+          <span className={styles.muted}>Rate Rs. <input key={`${p._id}-${rateOf(p)}`} type="number" min="0" defaultValue={rateOf(p)} style={{ width: 90 }} data-no-nav="1" onFocus={(event) => event.target.select()} onBlur={(event) => { const v = event.target.value; if (v !== "" && Number(v) !== rateOf(p)) setRates((cur) => ({ ...cur, [String(p._id)]: v })); }} /></span>
+          {autoOf(p) > 0 && autoOf(p) !== rateOf(p) && <button type="button" className={styles.buttonSecondary} title="Settings ke Auto Rate se" onClick={() => setRates((cur) => ({ ...cur, [String(p._id)]: String(autoOf(p)) }))}>Auto {autoOf(p)}</button>}
+        </span>}
       </label>; })}
+      {chosen.length > 0 && <div style={{ margin: "8px 0", padding: "8px 10px", border: "1px solid #4b5d8a", borderRadius: 8, display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
+        <span>🧮 <b>Items Total (rates): Rs. {Math.round(itemsTotal)}</b></span>
+        <span className={styles.muted}>Cost Rs. {Math.round(itemsCost)} · Munafa Rs. {Math.round(itemsTotal - itemsCost)}</span>
+        {Math.round(itemsTotal) > 0 && Math.round(itemsTotal) !== Number(totalBill || 0) && <button type="button" className={styles.button} onClick={() => setTotalBill(String(Math.round(itemsTotal)))}>Total Bill = Rs. {Math.round(itemsTotal)} karein</button>}
+      </div>}
       <div style={{ position: "relative", marginTop: 6 }}>
         <input placeholder="Koi aur part dhoondein (naam / code)…" value={partSearch} onChange={(event) => setPartSearch(event.target.value)} data-no-nav="1" />
         {partMatches.length > 0 && <div style={{ border: "1px solid #334155", borderRadius: 6, background: "#0b1220", marginTop: 2 }}>{partMatches.map((p) => <button type="button" key={p._id} style={{ display: "block", width: "100%", textAlign: "left", padding: "5px 8px", background: "none", border: 0, color: "#e5e7eb", cursor: "pointer" }} onClick={() => { setExtra((cur) => (cur.includes(String(p._id)) ? cur : [...cur, String(p._id)])); setPick((cur) => ({ ...cur, [p._id]: true })); setPartSearch(""); }}>{p.name} · Stock {Number(p.stock || 0)}</button>)}</div>}
