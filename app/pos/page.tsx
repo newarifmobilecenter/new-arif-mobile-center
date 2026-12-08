@@ -531,7 +531,12 @@ export default function POS() {
     await load();
     if (doPrint) await new Promise<void>(res => { const f = () => { window.removeEventListener("afterprint", f); res(); }; window.addEventListener("afterprint", f); window.setTimeout(f, 120000); });
     const nw = await askChoice("Naya invoice banana hai?", [{ label: "Yes (New Invoice)", cls: "green" }, { label: "No" }], "Do You Want To Make New Invoice?");
-    if (nw === 0) window.location.assign("/pos");
+    if (nw === 0) {
+      // Poora page reload nahi: sirf bill saaf, products/customers jaise loaded the waise hi, naya invoice number
+      resetSale(); setCustQ(""); setFindInv(""); setPreview(null); setSearchOpen(false); setDoneMode("view");
+      repairParam.current = null;
+      try { if (window.location.search) window.history.replaceState(null, "", "/pos"); } catch {}
+    }
     else if (choice === 3) { setDoneMode("view"); setDone(doneObj); }
   }
 
