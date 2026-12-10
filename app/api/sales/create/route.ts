@@ -1,3 +1,4 @@
+import { applyExtraToCustomer } from "@/lib/extraPayment";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { db, client } from "@/lib/mongodb";
@@ -45,6 +46,11 @@ export async function POST(req: NextRequest) {
   const netTotal = Math.max(0, taxable + salesTaxValue);
   // CASH sale ka matlab poora paisa mil gaya; udhar mein na jaye.
   if (String(body.type || "").toUpperCase() === "CASH") paid = netTotal;
+  // Bill se zyada paisa (purana udhaar / advance): POS pooch kar paid = net bhejta hai aur baqi extraPayment mein.
+  const extra = Math.max(0, num(body.extraPayment));
+  if (extra > 0 && !(body.customerId && ObjectId.isValid(String(body.customerId)))) {
+    return NextResponse.json({ error: "Extra payment ke liye customer select karna zaroori hai." }, { status: 400 });
+  }
   if (paid > netTotal + 0.000001) {
     return NextResponse.json({ error: "Paid amount cannot exceed the net total." }, { status: 400 });
   }
@@ -70,7 +76,7 @@ export async function POST(req: NextRequest) {
   body.invoiceNo = await nextNumber(d, "sale");
   const session = client.startSession();
   try {
-    let saved:any;
+    let saved:any; let extraInfo:any = null;
     let balances: { prevBalance: number | null; newBalance: number | null } = { prevBalance: null, newBalance: null };
     await session.withTransaction(async () => {
       for (const item of normalizedItems) {
@@ -136,10 +142,11 @@ export async function POST(req: NextRequest) {
       // Bill se pehle customer ka baqaya (pichla hisab), taake bill par Previous / Current Balance chhap sake.
       let prevBalance: number | null = null;
       if (body.customerId && ObjectId.isValid(String(body.customerId))) prevBalance = Math.round((await customerBalance(d, String(body.customerId), session) - countedRepairDue) * 100) / 100;
-      const newBalance = prevBalance === null ? null : Math.round((prevBalance + remaining) * 100) / 100;
+      const newBalance = prevBalance === null ? null : Math.round((prevBalance + remaining - extra) * 100) / 100;
       balances = { prevBalance, newBalance };
       const sale = {
         ...body,
+        ...(extra > 0 ? { extraPaid: extra } : {}),
         ...balances,
         items: normalizedItems,
         subtotal,
@@ -163,6 +170,11 @@ export async function POST(req: NextRequest) {
       saved = await sales.insertOne(sale, { session });
       for (const rid of billedRepairs) await d.collection(REPAIR_COLLECTION).updateOne({ _id: rid }, { $set: { ...(body.customerId && ObjectId.isValid(String(body.customerId)) ? { customerId: String(body.customerId) } : {}), billedSaleId: saved.insertedId.toString(), billedInvoiceNo: body.invoiceNo, remaining: 0, billedRemaining: billedRemaining[String(rid)] || 0, billedPaidAdd: salePaidInFull ? (billedRemaining[String(rid)] || 0) : 0, ...(salePaidInFull ? { paymentStatus: "PAID" } : {}), billedAt: new Date() }, ...(salePaidInFull && (billedRemaining[String(rid)] || 0) > 0 ? { $inc: { paid: billedRemaining[String(rid)] } } : {}) }, { session });
 
+      if (extra > 0) {
+        const ex = await applyExtraToCustomer(d, session, { customerId: String(body.customerId), amount: extra, method: String(body.paymentMethod || "Cash"), user: sessionUser.u, invoiceNo: String(body.invoiceNo || ""), prevBalance });
+        extraInfo = ex;
+        await sales.updateOne({ _id: saved.insertedId }, { $set: { extraApplied: ex.applied, extraAdvance: ex.advance, extraVoucherNo: ex.voucherNo } }, { session });
+      }
       if (paid > 0) {
         await transactions.insertOne({
           type: "IN",
@@ -182,6 +194,7 @@ export async function POST(req: NextRequest) {
       _id: saved.insertedId.toString(),
       ...body,
       ...balances,
+      ...(extra > 0 ? { extraPaid: extra, extraApplied: extraInfo?.applied, extraAdvance: extraInfo?.advance, extraVoucherNo: extraInfo?.voucherNo } : {}),
       items: normalizedItems,
       subtotal,
       discountAmount,

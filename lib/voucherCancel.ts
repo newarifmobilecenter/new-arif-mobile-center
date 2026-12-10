@@ -10,12 +10,18 @@ export const CANCELLABLE: Record<string, string> = {
   RECEIVE: "receive", PAY: "pay", OWNER_PAY: "owner cash out",
 };
 
-type Alloc = { col: "sales" | "repairs" | "purchases"; id: string; amount: number };
+type Alloc = { col: "sales" | "repairs" | "purchases" | "advance"; id: string; amount: number };
 
 /** Un-apply `amount` of payment on one document (puts it back as unpaid). Returns what was really reversed. */
 async function unpay(d: Db, a: Alloc, voucherNo: string, user: string, s: ClientSession) {
   const _id = oid(a.id); if (!_id) return 0;
   const now = new Date();
+  if (a.col === "advance") { // advance entry cancel: balance se hat jati hai
+    const adv: any = await d.collection("sales").findOne({ _id }, { session: s });
+    if (!adv || adv.status === "cancelled") return 0;
+    await d.collection("sales").updateOne({ _id }, { $set: { status: "cancelled", remaining: 0, updatedAt: now, cancelNote: `Voucher ${voucherNo} cancelled` } }, { session: s });
+    return a.amount;
+  }
   if (a.col === "repairs") {
     const doc: any = await d.collection(REPAIR_COLLECTION).findOne({ _id }, { session: s });
     if (!doc || doc.deletedAt) return 0;

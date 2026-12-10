@@ -480,7 +480,17 @@ export default function POS() {
       if (!forcePaid && !custId) notify("Walking customer: baqi Notebook > Repair Khata mein dikhega (customer nahi banega).", { kind: "success" });
     }
     // Remaining chunne par: agar Cash Rec poora bill hai (galti se Paid hua tha) to 0 maane, warna jo likha hai wohi (partial).
-    const paidNow = forcePaid === true ? netTotal : forcePaid === false ? (Number(paid || 0) >= netTotal ? 0 : Number(paid || 0)) : paidAmount;
+    let paidNow = forcePaid === true ? netTotal : forcePaid === false ? (Number(paid || 0) >= netTotal ? 0 : Number(paid || 0)) : paidAmount;
+    // Cash Rec bill se zyada: ijazat se baqi paisa purane balance mein, bache to advance.
+    let extraPay = 0;
+    if (paidNow > netTotal + 0.005) {
+      if (!custId) return alert("Walking customer se bill se zyada paisa nahi liya ja sakta. Cash Rec ko bill (Net Total) ke barabar karein, ya pehle customer select karein.");
+      if (editId) return alert("Bill modify karte waqt extra paisa nahi liya ja sakta. Voucher page se payment lein.");
+      const ex = Math.round((paidNow - netTotal) * 100) / 100;
+      const a = await askChoice("Bill se zyada paisa", [{ label: `✅ Haan, Rs. ${money(ex)} purane balance / advance mein lagayein`, cls: "green" }, { label: "✖ Wapas (Cash Rec theek karein)" }], `Cash Rec Rs. ${money(paidNow)} hai jabke bill Rs. ${money(netTotal)} ka hai.\nBaqi Rs. ${money(ex)} customer ke purane balance (abhi Rs. ${money(currentBalance)}) mein jama hoga, aur balance se zyada ho to advance ban jayega. Voucher bhi khud ban jayega.`);
+      if (a !== 0) return;
+      extraPay = ex; paidNow = netTotal;
+    }
     const remainingNow = Math.max(0, netTotal - paidNow);
 
     const sale = {
@@ -506,6 +516,7 @@ export default function POS() {
       total: netTotal,
       netTotal,
       paid: paidNow,
+      ...(extraPay > 0 ? { extraPayment: extraPay } : {}),
       remaining: remainingNow,
       paymentMethod: pay,
       status: remainingNow > 0 ? "credit" : "paid",
