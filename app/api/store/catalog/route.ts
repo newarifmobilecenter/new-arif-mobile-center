@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     const filter = { $and: and };
     const col = d.collection("products");
     const [rows, total] = await Promise.all([
-      col.find(filter, { projection: { name: 1, model: 1, brand: 1, category: 1, price: 1, wholesalePrice: 1, wholesale: 1, stock: 1, shopImg: 1 } }).sort({ category: 1, name: 1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+      col.find(filter, { projection: { name: 1, model: 1, brand: 1, category: 1, price: 1, wholesalePrice: 1, wholesale: 1, stock: 1, shopImgUrl: 1 } }).sort({ category: 1, name: 1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
       col.countDocuments(filter),
     ]);
     const base = { shopHidden: { $ne: true }, ...(cfg.hideOut ? { stock: { $gt: 0 } } : {}) };
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     if (!catCache || Date.now() - catCache.at > 60000 || catCache.key !== key) catCache = { at: Date.now(), key, v: ((await col.distinct("category", base)) as string[]).filter(Boolean).sort() };
     const items = rows.map((p: any) => {
       const st = stockOf(p);
-      return { id: String(p._id), name: String(p.name || p.model || ""), category: String(p.category || ""), brand: String(p.brand || ""), price: priceOf(p, level), stock: cfg.showStock === "hide" ? (st > 0 ? 1 : 0) : st, img: p.shopImg ? Number(p.shopImg) : 0 };
+      return { id: String(p._id), name: String(p.name || p.model || ""), category: String(p.category || ""), brand: String(p.brand || ""), price: priceOf(p, level), stock: cfg.showStock === "hide" ? (st > 0 ? 1 : 0) : st, img: typeof p.shopImgUrl === "string" ? p.shopImgUrl : "" };
     }).filter((x) => x.price > 0);
     return NextResponse.json({
       shop: { title: shopTitle(cfg), tagline: cfg.tagline, whatsapp: shopWhatsApp(cfg), note: cfg.note, showStock: cfg.showStock, phone: SHOP.phones[0] || "" },

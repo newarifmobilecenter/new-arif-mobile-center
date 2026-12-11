@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-type P = { id: string; name: string; category: string; price: number; wholesale: number; stock: number; hidden: boolean; img: number };
+type P = { id: string; name: string; category: string; price: number; wholesale: number; stock: number; hidden: boolean; img: string };
 type Cfg = { enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: string; hideOut: boolean; note: string };
 type Cu = { id: string; name: string; phone: string; level: string; hasLink: boolean };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK");
@@ -37,10 +37,10 @@ export default function ShopManager() {
 
   async function upload(p: P, f?: File) {
     if (!f) return; setBusy(p.id);
-    try { const dataUrl = await resize(f); const r = await fetch("/api/shop-manager/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, dataUrl }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); setRows((c) => c.map((x) => x.id === p.id ? { ...x, img: d.v } : x)); }
+    try { const dataUrl = await resize(f); const r = await fetch("/api/shop-manager/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, dataUrl }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); setRows((c) => c.map((x) => x.id === p.id ? { ...x, img: d.url } : x)); }
     catch (e: any) { flash(e?.message || "Photo save nahi hui."); } finally { setBusy(""); }
   }
-  async function rmImg(p: P) { setBusy(p.id); await fetch(`/api/shop-manager/image?id=${p.id}`, { method: "DELETE" }); setRows((c) => c.map((x) => x.id === p.id ? { ...x, img: 0 } : x)); setBusy(""); }
+  async function rmImg(p: P) { setBusy(p.id); await fetch(`/api/shop-manager/image?id=${p.id}`, { method: "DELETE" }); setRows((c) => c.map((x) => x.id === p.id ? { ...x, img: "" } : x)); setBusy(""); }
   async function hide(p: P) { await fetch("/api/shop-manager/products", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, hidden: !p.hidden }) }); setRows((c) => c.map((x) => x.id === p.id ? { ...x, hidden: !p.hidden } : x)); }
 
   // settings
@@ -77,11 +77,11 @@ export default function ShopManager() {
         <select style={inp} value={only} onChange={(e) => setOnly(e.target.value)}><option value="">Sab</option><option value="noimg">Bina photo</option><option value="img">Photo wale</option><option value="hidden">Shop se chhupe</option></select></div>
       <p style={{ opacity: .8, fontSize: 13 }}>{total} items. Rate aur stock POS se khud update hote hain. Yahan sirf photo aur chhupana/dikhana hai. (Rate 0 wale items shop par nazar nahi aate.)</p>
       <div style={{ display: "grid", gap: 8 }}>{rows.map((p) => <div key={p.id} style={{ ...card, display: "flex", gap: 10, alignItems: "center", opacity: p.hidden ? .55 : 1 }}>
-        <div style={{ width: 64, height: 64, borderRadius: 10, background: "#cde", overflow: "hidden", flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "center", color: "#357" }}>{p.img ? <img src={`/api/store/img/${p.id}?v=${p.img}`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : "No photo"}</div>
+        <div style={{ width: 64, height: 64, borderRadius: 10, background: "#cde", overflow: "hidden", flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "center", color: "#357" }}>{p.img ? <img src={p.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : "No photo"}</div>
         <div style={{ flex: 1, minWidth: 0 }}><b>{p.name}</b><div style={{ fontSize: 12, opacity: .85 }}>{p.category} · Retail Rs.{money(p.price)} · Wholesale Rs.{money(p.wholesale)} · Stock {p.stock}</div></div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
           <label style={{ ...btn(), fontSize: 13 }}>{busy === p.id ? "…" : p.img ? "📷 Badlein" : "📷 Photo"}<input type="file" accept="image/*" hidden onChange={(e) => { void upload(p, e.target.files?.[0]); e.target.value = ""; }} /></label>
-          {p.img > 0 && <button style={{ ...btn(), fontSize: 13 }} onClick={() => void rmImg(p)}>🗑</button>}
+          {p.img && <button style={{ ...btn(), fontSize: 13 }} onClick={() => void rmImg(p)}>🗑</button>}
           <button style={{ ...btn(p.hidden), fontSize: 13 }} onClick={() => void hide(p)}>{p.hidden ? "Dikhayein" : "Chhupayein"}</button></div></div>)}</div>
       <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 12 }}><button style={btn()} disabled={page <= 1} onClick={() => setPage(page - 1)}>← Pehle</button><span>{page}/{pages || 1}</span><button style={btn()} disabled={page >= pages} onClick={() => setPage(page + 1)}>Agle →</button></div></div>}
 

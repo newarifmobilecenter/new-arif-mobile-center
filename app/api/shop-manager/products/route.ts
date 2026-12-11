@@ -13,15 +13,15 @@ export async function GET(req: NextRequest) {
   const and: any[] = [];
   if (cat) and.push({ category: cat });
   if (only === "hidden") and.push({ shopHidden: true });
-  if (only === "noimg") and.push({ shopImg: { $in: [null, 0] } });
-  if (only === "img") and.push({ shopImg: { $gt: 0 } });
+  if (only === "noimg") and.push({ shopImgUrl: { $in: [null, ""] } });
+  if (only === "img") and.push({ shopImgUrl: { $gt: "" } });
   for (const w of q.split(/\s+/).filter(Boolean).slice(0, 5)) { const re = new RegExp(esc(w), "i"); and.push({ $or: [{ name: re }, { model: re }, { brand: re }, { category: re }, { code: re }] }); }
   const f = and.length ? { $and: and } : {}, d = await db(), col = d.collection("products");
   const [rows, total, cats] = await Promise.all([
-    col.find(f, { projection: { name: 1, category: 1, price: 1, wholesalePrice: 1, wholesale: 1, stock: 1, shopHidden: 1, shopImg: 1 } }).sort({ name: 1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+    col.find(f, { projection: { name: 1, category: 1, price: 1, wholesalePrice: 1, wholesale: 1, stock: 1, shopHidden: 1, shopImgUrl: 1 } }).sort({ name: 1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
     col.countDocuments(f), col.distinct("category"),
   ]);
-  return NextResponse.json({ items: rows.map((p: any) => ({ id: String(p._id), name: String(p.name || ""), category: String(p.category || ""), price: Number(p.price || 0), wholesale: Number(p.wholesalePrice ?? p.wholesale ?? 0), stock: Number(p.stock || 0), hidden: !!p.shopHidden, img: Number(p.shopImg || 0) })), total, pages: Math.ceil(total / PAGE), cats: (cats as string[]).filter(Boolean).sort() });
+  return NextResponse.json({ items: rows.map((p: any) => ({ id: String(p._id), name: String(p.name || ""), category: String(p.category || ""), price: Number(p.price || 0), wholesale: Number(p.wholesalePrice ?? p.wholesale ?? 0), stock: Number(p.stock || 0), hidden: !!p.shopHidden, img: typeof p.shopImgUrl === "string" ? p.shopImgUrl : "" })), total, pages: Math.ceil(total / PAGE), cats: (cats as string[]).filter(Boolean).sort() });
 }
 
 /** { ids:[...], hidden:true|false } : ek ya kai products shop par chhupana / dikhana */

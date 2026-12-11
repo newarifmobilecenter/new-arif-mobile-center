@@ -2,7 +2,7 @@
 // Public online catalog (login nahi chahiye). ?c=<token> = customer ka private link (unke level ke rates + unke naam par order).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-type Item = { id: string; name: string; category: string; brand: string; price: number; stock: number; img: number };
+type Item = { id: string; name: string; category: string; brand: string; price: number; stock: number; img: string };
 type Cat = { shop: { title: string; tagline: string; whatsapp: string; note: string; showStock: string; phone: string }; customer: { name: string } | null; level: string; cats: string[]; items: Item[]; total: number; page: number; pages: number; closed?: boolean };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 });
 const CART_KEY = "na-store-cart";
@@ -71,7 +71,7 @@ export default function StorePage() {
       {err && <div className="stErr">{err} <button onClick={() => void load(1, true)}>Dobara</button></div>}
       <div className="stGrid">
         {items.map((it) => { const inCart = cart[it.id]?.qty || 0; const out = it.stock <= 0; return <div className="stCard" key={it.id}>
-          <div className="stImg">{it.img ? <img src={`/api/store/img/${it.id}?v=${it.img}`} alt={it.name} loading="lazy" /> : <span>{(it.brand || it.category || it.name).slice(0, 2).toUpperCase()}</span>}</div>
+          <div className="stImg">{it.img ? <img src={it.img} alt={it.name} loading="lazy" /> : <span>{(it.brand || it.category || it.name).slice(0, 2).toUpperCase()}</span>}</div>
           <div className="stBody"><div className="stCat">{it.category}</div><div className="stName">{it.name}</div>
             <div className="stRow"><b className="stPrice">Rs. {money(it.price)}</b>
               {data?.shop.showStock !== "hide" || out ? <span className={out ? "stBad" : "stOk"}>{out ? "Stock khatam" : data?.shop.showStock === "count" ? `Stock ${it.stock}` : "Available"}</span> : <span className="stOk">Available</span>}</div>
