@@ -1,18 +1,18 @@
 import { ObjectId, type Db } from "mongodb";
 import { SHOP } from "./shop";
 
-export type StoreCfg = { enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: "label" | "count" | "hide"; hideOut: boolean; note: string };
+export type StoreCfg = { enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: "label" | "count" | "hide"; hideOut: boolean; note: string; logo: string };
 
 export const toIntl = (n: string) => { const d = String(n || "").replace(/\D/g, ""); if (!d) return ""; if (d.startsWith("92")) return d; if (d.startsWith("0")) return "92" + d.slice(1); return d.length === 10 ? "92" + d : d; };
 const str = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 
-export const DEFAULT_STORE: StoreCfg = { enabled: true, title: "", tagline: "Mobile parts, accessories & repairing", whatsapp: "", showStock: "label", hideOut: false, note: "" };
+export const DEFAULT_STORE: StoreCfg = { enabled: true, title: "", tagline: "Mobile parts, accessories & repairing", whatsapp: "", showStock: "label", hideOut: false, note: "", logo: "" };
 
 export function cleanCfg(raw: any): StoreCfg {
   const r = raw || {};
   return {
     enabled: r.enabled !== false, title: str(r.title, 80), tagline: str(r.tagline, 140), whatsapp: str(r.whatsapp, 20),
-    showStock: ["label", "count", "hide"].includes(r.showStock) ? r.showStock : "label", hideOut: !!r.hideOut, note: str(r.note, 300),
+    showStock: ["label", "count", "hide"].includes(r.showStock) ? r.showStock : "label", hideOut: !!r.hideOut, note: str(r.note, 300), logo: /^https:\/\//.test(String(r.logo || "")) ? str(r.logo, 400) : "",
   };
 }
 

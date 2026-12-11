@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Item = { id: string; name: string; category: string; brand: string; price: number; stock: number; img: string };
-type Cat = { shop: { title: string; tagline: string; whatsapp: string; note: string; showStock: string; phone: string }; customer: { name: string } | null; level: string; cats: string[]; items: Item[]; total: number; page: number; pages: number; closed?: boolean };
+type Cat = { shop: { logo?: string; title: string; tagline: string; whatsapp: string; note: string; showStock: string; phone: string }; customer: { name: string } | null; level: string; cats: string[]; items: Item[]; total: number; page: number; pages: number; closed?: boolean };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 });
 const CART_KEY = "na-store-cart";
 
+// Default "AML STORE" logo (jab tak owner apna logo na lagaye)
+function Logo({ url, big }: { url?: string; big?: boolean }) {
+  if (url) return <img src={url} alt="logo" className={big ? "stLogoImg big" : "stLogoImg"} />;
+  return <div className={big ? "stLogo big" : "stLogo"}><b>AML</b><span>STORE</span></div>;
+}
+
 export default function StorePage() {
-  const [info, setInfo] = useState<{ title: string; tagline: string; whatsapp: string; closed?: boolean } | null>(null);
+  const [info, setInfo] = useState<{ logo?: string; title: string; tagline: string; whatsapp: string; closed?: boolean } | null>(null);
   const [needLogin, setNeedLogin] = useState(false); const [lu, setLu] = useState(""); const [lp, setLp] = useState(""); const [lerr, setLerr] = useState(""); const [lbusy, setLbusy] = useState(false);
   const [q, setQ] = useState(""); const [cat, setCat] = useState("");
   const [data, setData] = useState<Cat | null>(null); const [items, setItems] = useState<Item[]>([]);
@@ -64,7 +70,7 @@ export default function StorePage() {
 
   if (info?.closed || data?.closed) return <div className="st"><style>{CSS}</style><div className="stClosed"><h1>{info?.title || data?.shop.title}</h1><p>Shop ka online catalog abhi band hai. Hum se WhatsApp par rabta karein.</p></div></div>;
   if (needLogin) return <div className="st"><style>{CSS}</style><div className="stLogin"><div className="stLbox">
-    <h1>{info?.title || "Online Shop"}</h1><p className="muted">{info?.tagline}</p>
+    <Logo url={info?.logo} big /><h1>{info?.title || "Online Shop"}</h1><p className="muted">{info?.tagline}</p>
     <h2>🔒 Customer Login</h2>
     <input placeholder="Username / Email" autoCapitalize="none" autoCorrect="off" value={lu} onChange={(e) => setLu(e.target.value)} />
     <input placeholder="Password" type="password" value={lp} onChange={(e) => setLp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void login()} />
@@ -76,7 +82,7 @@ export default function StorePage() {
 
   return <div className="st"><style>{CSS}</style>
     <header className="stHead">
-      <div className="stTop"><div><h1>{data?.shop.title || "Online Shop"}</h1><p>{data?.shop.tagline}</p></div>
+      <div className="stTop"><Logo url={data?.shop.logo} /><div style={{ flex: 1 }}><h1>{data?.shop.title || "Online Shop"}</h1><p>{data?.shop.tagline}</p></div>
         {wa && <a className="stWa" href={`https://wa.me/${wa}?text=${encodeURIComponent("Assalam o Alaikum, mujhe rate / availability puchni hai.")}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>}</div>
       {data?.customer && <div className="stHi">Assalam o Alaikum, <b>{data.customer.name}</b> {level ? "· Wholesale rates" : "· Aap ke rates"} <button className="stOut" onClick={() => void logout()}>Logout</button></div>}
       {data?.shop.note && <div className="stNote">{data.shop.note}</div>}
@@ -88,7 +94,7 @@ export default function StorePage() {
       {err && <div className="stErr">{err} <button onClick={() => void load(1, true)}>Dobara</button></div>}
       <div className="stGrid">
         {items.map((it) => { const inCart = cart[it.id]?.qty || 0; const out = it.stock <= 0; return <div className="stCard" key={it.id}>
-          <div className="stImg">{it.img ? <img src={it.img} alt={it.name} loading="lazy" /> : <span>{(it.brand || it.category || it.name).slice(0, 2).toUpperCase()}</span>}</div>
+          <div className="stImg">{it.img ? <img src={it.img} alt={it.name} loading="lazy" /> : <Logo url={data?.shop.logo} big />}</div>
           <div className="stBody"><div className="stCat">{it.category}</div><div className="stName">{it.name}</div>
             <div className="stRow"><b className="stPrice">Rs. {money(it.price)}</b>
               {data?.shop.showStock !== "hide" || out ? <span className={out ? "stBad" : "stOk"}>{out ? "Stock khatam" : data?.shop.showStock === "count" ? `Stock ${it.stock}` : "Available"}</span> : <span className="stOk">Available</span>}</div>
@@ -125,7 +131,7 @@ const CSS = `
 .stHead{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0b2a4a,#0f4c81 60%,#1d8fe8);color:#fff;padding:12px 14px 10px;box-shadow:0 3px 14px rgba(11,42,74,.3)}
 .stTop{display:flex;align-items:center;justify-content:space-between;gap:10px}.stTop h1{font-size:20px;font-weight:800}.stTop p{font-size:12px;opacity:.85}
 .stWa{background:#22c55e;color:#fff;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}.stWa.big{display:block;text-align:center;margin:12px 0;padding:13px;font-size:16px;border-radius:12px}
-.stHi{margin-top:8px;background:rgba(255,255,255,.15);padding:6px 10px;border-radius:8px;font-size:13px}.stOut{float:right;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:2px 10px;font-weight:700;cursor:pointer}.stLogin{min-height:100%;display:flex;align-items:center;justify-content:center;padding:18px}.stLbox{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px;display:grid;gap:10px;box-shadow:0 8px 30px rgba(11,42,74,.18)}.stLbox h1{font-size:22px;color:#0b2a4a}.stLbox h2{font-size:17px;margin-top:6px}.stLbox input{padding:12px;border:1.5px solid #b6d6f0;border-radius:10px;font-size:15px}.stNote{margin-top:6px;font-size:12px;opacity:.9}
+.stHi{margin-top:8px;background:rgba(255,255,255,.15);padding:6px 10px;border-radius:8px;font-size:13px}.stOut{float:right;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:2px 10px;font-weight:700;cursor:pointer}.stLogin{min-height:100%;display:flex;align-items:center;justify-content:center;padding:18px}.stLbox{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px;display:grid;gap:10px;box-shadow:0 8px 30px rgba(11,42,74,.18)}.stLbox h1{font-size:22px;color:#0b2a4a}.stLbox h2{font-size:17px;margin-top:6px}.stLbox input{padding:12px;border:1.5px solid #b6d6f0;border-radius:10px;font-size:15px}.stLogo{flex:0 0 auto;width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#1d8fe8,#0b4f9c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.7)}.stLogo b{font-size:16px;font-weight:900;letter-spacing:.5px}.stLogo span{font-size:7.5px;font-weight:800;letter-spacing:1.5px;margin-top:2px}.stLogo.big{width:58%;height:auto;aspect-ratio:1/1;border-radius:20px;margin:0 auto}.stLogo.big b{font-size:34px}.stLogo.big span{font-size:13px;letter-spacing:3px;margin-top:4px}.stLogoImg{width:46px;height:46px;border-radius:12px;object-fit:contain;background:#fff;flex:0 0 auto}.stLogoImg.big{width:70%!important;height:70%!important;object-fit:contain;background:transparent;border-radius:0}.stLbox .stLogo.big,.stLbox .stLogoImg.big{width:90px!important;height:90px!important;margin:0 auto}.stNote{margin-top:6px;font-size:12px;opacity:.9}
 .stSearch{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;border:0;font-size:15px;outline:0;background:#fff;color:#0b2540}
 .stCats{display:flex;gap:6px;overflow-x:auto;margin-top:9px;padding-bottom:2px;scrollbar-width:none}.stCats::-webkit-scrollbar{display:none}
 .stCats button{flex:0 0 auto;border:0;background:rgba(255,255,255,.18);color:#fff;padding:6px 13px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer}.stCats button.on{background:#fff;color:#0b6fcf}

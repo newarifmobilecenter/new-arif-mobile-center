@@ -4,6 +4,14 @@ import { apiAllowed, pageAllowed } from "@/lib/perms";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // Alag store domain (STORE_HOSTS=aml-store.vercel.app): is host par sirf online shop khulti hai, POS/login/admin bilkul nahi.
+  const host = (req.headers.get("host") || "").toLowerCase().split(":")[0];
+  const storeHosts = (process.env.STORE_HOSTS || "").toLowerCase().split(",").map((h) => h.trim()).filter(Boolean);
+  if (storeHosts.includes(host)) {
+    if (pathname === "/") { const u = req.nextUrl.clone(); u.pathname = "/store"; return NextResponse.rewrite(u); }
+    if (pathname === "/store" || pathname.startsWith("/api/store/") || pathname.startsWith("/_next/") || pathname === "/favicon.ico" || /\.(?:svg|png|jpg|jpeg|webp|ico)$/.test(pathname)) return NextResponse.next();
+    return new NextResponse("Not found", { status: 404 });
+  }
   if (
     pathname === "/login" ||
     pathname.startsWith("/api/auth/") ||

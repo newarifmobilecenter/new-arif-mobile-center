@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
       return { id: String(p._id), name: String(p.name || p.model || ""), category: String(p.category || ""), brand: String(p.brand || ""), price: priceOf(p, level), stock: cfg.showStock === "hide" ? (st > 0 ? 1 : 0) : st, img: typeof p.shopImgUrl === "string" ? p.shopImgUrl : "" };
     }).filter((x) => x.price > 0);
     return NextResponse.json({
-      shop: { title: shopTitle(cfg), tagline: cfg.tagline, whatsapp: shopWhatsApp(cfg), note: cfg.note, showStock: cfg.showStock, phone: SHOP.phones[0] || "" },
+      shop: { title: shopTitle(cfg), tagline: cfg.tagline, whatsapp: shopWhatsApp(cfg), note: cfg.note, logo: cfg.logo, showStock: cfg.showStock, phone: SHOP.phones[0] || "" },
       customer: cust ? { name: String(cust.name || "") } : null, level, cats: catCache.v, items, total, page, pages: Math.ceil(total / PAGE),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (e: any) { return NextResponse.json({ error: "Catalog abhi nahi khul saka. Thori der baad try karein." }, { status: 500 }); }

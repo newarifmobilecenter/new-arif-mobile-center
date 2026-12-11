@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type P = { id: string; name: string; category: string; price: number; wholesale: number; stock: number; hidden: boolean; img: string };
-type Cfg = { enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: string; hideOut: boolean; note: string };
+type Cfg = { logo?: string; enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: string; hideOut: boolean; note: string };
 type Cu = { id: string; name: string; phone: string; level: string; username: string; lastLogin?: string };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK");
 const toIntl = (p: string) => { const d = p.replace(/\D/g, ""); return d.startsWith("92") ? d : d.startsWith("0") ? "92" + d.slice(1) : d; };
@@ -46,6 +46,16 @@ export default function ShopManager() {
   // settings
   const [cfg, setCfg] = useState<Cfg | null>(null);
   useEffect(() => { if (tab === "settings" && !cfg) fetch("/api/shop-manager/settings", { cache: "no-store" }).then((r) => r.json()).then(setCfg).catch(() => {}); }, [tab, cfg]);
+  async function upLogo(f?: File) {
+    if (!f) return;
+    try {
+      const url = URL.createObjectURL(f), im = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Logo khul nahi saka.")); i.src = url; });
+      const k = Math.min(1, 400 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const r = await fetch("/api/shop-manager/logo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl: c.toDataURL("image/png") }) }); const d = await r.json();
+      if (!r.ok) throw new Error(d.error); setCfg((x) => x && { ...x, logo: d.logo }); flash("Logo lag gaya.");
+    } catch (e: any) { flash(e?.message || "Logo save nahi hua."); }
+  }
+  async function resetLogo() { await fetch("/api/shop-manager/logo", { method: "DELETE" }); setCfg((x) => x && { ...x, logo: "" }); flash("Default AML STORE logo wapas."); }
   async function saveCfg() { const r = await fetch("/api/shop-manager/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) }); if (r.ok) { setCfg(await r.json()); flash("Settings save ho gayin."); } else flash("Save nahi hua."); }
 
   // customer access (username + password)
@@ -98,6 +108,8 @@ export default function ShopManager() {
 
     {tab === "settings" && cfg && <div style={{ ...card, display: "grid", gap: 10, maxWidth: 560 }}>
       <label><input type="checkbox" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} /> Online shop chalu hai</label>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>{cfg.logo ? <img src={cfg.logo} alt="" style={{ width: 70, height: 70, objectFit: "contain", background: "#fff", borderRadius: 10 }} /> : <div style={{ width: 70, height: 70, borderRadius: 14, background: "linear-gradient(135deg,#1d8fe8,#0b4f9c)", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontWeight: 900, lineHeight: 1 }}><span style={{ fontSize: 22 }}>AML</span><span style={{ fontSize: 10, letterSpacing: 2 }}>STORE</span></div>}
+        <div style={{ display: "grid", gap: 6 }}><b>Shop ka logo</b><div style={{ display: "flex", gap: 6 }}><label style={{ ...btn(), fontSize: 13 }}>🖼 Logo badlein<input type="file" accept="image/*" hidden onChange={(e) => { void upLogo(e.target.files?.[0]); e.target.value = ""; }} /></label>{cfg.logo && <button style={{ ...btn(), fontSize: 13 }} onClick={() => void resetLogo()}>Default par wapas</button>}</div><span style={{ fontSize: 12, opacity: .8 }}>Photo na wale items par bhi yehi logo dikhta hai.</span></div></div>
       <label>Shop ka naam<input style={inp} value={cfg.title} onChange={(e) => setCfg({ ...cfg, title: e.target.value })} /></label>
       <label>Tagline<input style={inp} value={cfg.tagline} onChange={(e) => setCfg({ ...cfg, tagline: e.target.value })} /></label>
       <label>Order wala WhatsApp number (03xx… ya 92…)<input style={inp} inputMode="tel" value={cfg.whatsapp} onChange={(e) => setCfg({ ...cfg, whatsapp: e.target.value })} /></label>

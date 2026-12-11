@@ -10,7 +10,7 @@ export async function GET() {
 }
 export async function PUT(req: NextRequest) {
   if (!(await getSession())) return NextResponse.json({ error: "Login required." }, { status: 401 });
-  const cfg = cleanCfg(await req.json().catch(() => ({})));
+  const d0 = await db(), old = await loadStoreCfg(d0), cfg = cleanCfg({ ...(await req.json().catch(() => ({}))), logo: old.logo });
   await (await db()).collection("settings").updateOne({}, { $set: { store: cfg } }, { upsert: true });
   return NextResponse.json(cfg);
 }
