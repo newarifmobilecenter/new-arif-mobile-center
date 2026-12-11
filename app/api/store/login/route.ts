@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
   const c: any = user && pass ? await (await db()).collection("customers").findOne({ shopUser: user }) : null;
   if (!c || !c.shopPass || !checkPw(pass, c.shopPass)) { fails.set(k, [...recent, now]); return NextResponse.json({ error: "Username ya password ghalat hai." }, { status: 401 }); }
   fails.delete(k);
+  await (await db()).collection("customers").updateOne({ _id: c._id }, { $set: { shopLastLogin: new Date() } });
   const res = NextResponse.json({ ok: true });
   res.cookies.set(STORE_COOKIE, makeSession(c), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: sessionMaxAge });
   return res;

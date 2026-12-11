@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type P = { id: string; name: string; category: string; price: number; wholesale: number; stock: number; hidden: boolean; img: string };
 type Cfg = { enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: string; hideOut: boolean; note: string };
-type Cu = { id: string; name: string; phone: string; level: string; username: string };
+type Cu = { id: string; name: string; phone: string; level: string; username: string; lastLogin?: string };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK");
 const toIntl = (p: string) => { const d = p.replace(/\D/g, ""); return d.startsWith("92") ? d : d.startsWith("0") ? "92" + d.slice(1) : d; };
 
@@ -52,16 +52,19 @@ export default function ShopManager() {
   const [cq, setCq] = useState(""), [cl, setCl] = useState<Cu[]>([]), [sel, setSel] = useState<Cu | null>(null), [un, setUn] = useState(""), [pw, setPw] = useState(""), [made, setMade] = useState<{ name: string; phone: string; user: string; pass: string } | null>(null);
   const search = useCallback(() => { if (cq.trim().length < 2) { setCl([]); return; } fetch(`/api/shop-manager/customers?q=${encodeURIComponent(cq)}`).then((r) => r.json()).then((d) => setCl(Array.isArray(d) ? d : [])); }, [cq]);
   useEffect(() => { const t = setTimeout(search, 250); return () => clearTimeout(t); }, [search]);
+  const [acc, setAcc] = useState<Cu[]>([]);
+  const loadAcc = useCallback(() => { fetch("/api/shop-manager/customers?access=1", { cache: "no-store" }).then((r) => r.json()).then((d) => setAcc(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
+  useEffect(() => { if (tab === "links") loadAcc(); }, [tab, loadAcc]);
   const pick = (c: Cu) => { setSel(c); setUn(c.username || ""); setPw(""); setMade(null); };
   async function saveAccess() {
     if (!sel) return;
     const r = await fetch("/api/shop-manager/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: sel.id, username: un, password: pw }) }); const d = await r.json();
     if (!r.ok) return flash(d.error || "Save nahi hua.");
-    setMade({ name: d.name, phone: d.phone, user: d.username, pass: pw }); setSel({ ...sel, username: d.username }); setPw(""); search(); flash("Access save ho gaya.");
+    setMade({ name: d.name, phone: d.phone, user: d.username, pass: pw }); setSel({ ...sel, username: d.username }); setPw(""); search(); loadAcc(); flash("Access save ho gaya.");
   }
   async function stopAccess() {
     if (!sel || !confirm(`${sel.name} ka shop access band karein? Uska username/password khatam ho jayega.`)) return;
-    await fetch(`/api/shop-manager/access?customerId=${sel.id}`, { method: "DELETE" }); setSel(null); setMade(null); search(); flash("Access band kar diya.");
+    await fetch(`/api/shop-manager/access?customerId=${sel.id}`, { method: "DELETE" }); setSel(null); setMade(null); search(); loadAcc(); flash("Access band kar diya.");
   }
   const copy = (t: string) => { navigator.clipboard?.writeText(t).then(() => flash("Copy ho gaya."), () => flash("Copy nahi hua.")); };
   const waShare = (phone: string, text: string) => window.open(`https://wa.me/${toIntl(phone)}?text=${encodeURIComponent(text)}`, "_blank");
@@ -107,6 +110,9 @@ export default function ShopManager() {
       <p style={{ margin: 0, opacity: .85, fontSize: 13 }}>Online shop sirf unhi customers ko khulta hai jin ko aap username (email) aur password dein. Sirf link mil jane se koi kuch nahi dekh sakta. Customer ko uske level ke rates (wholesale/retail) dikhte hain aur order us ke naam par POS mein aata hai.</p>
       <input style={inp} placeholder="Saved customer ka naam ya number search karein…" value={cq} onChange={(e) => setCq(e.target.value)} />
       {cl.map((c) => <div key={c.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><div><b>{c.name}</b><div style={{ fontSize: 12, opacity: .8 }}>{c.phone || "Number nahi"} · {c.level === "1" ? "Wholesale" : "Retail"} · {c.username ? `✔ ${c.username}` : "Access nahi"}</div></div><button style={btn(true)} onClick={() => pick(c)}>{c.username ? "Badlein" : "Access dein"}</button></div>)}
+      <div style={{ ...card }}><b>✔ Access wale customers ({acc.length})</b>
+        {!acc.length && <div style={{ fontSize: 13, opacity: .8, marginTop: 6 }}>Abhi kisi customer ko access nahi diya.</div>}
+        {acc.map((c) => <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "7px 0", borderTop: "1px solid rgba(120,160,200,.3)" }}><div style={{ minWidth: 0 }}><b>{c.name}</b> <span style={{ fontSize: 12, opacity: .8 }}>· {c.level === "1" ? "Wholesale" : "Retail"}</span><div style={{ fontSize: 12, opacity: .8, wordBreak: "break-all" }}>{c.username} · {c.lastLogin ? `Akhri login: ${new Date(c.lastLogin).toLocaleString("en-PK")}` : "Abhi tak login nahi kiya"}</div></div><button style={{ ...btn(), fontSize: 13 }} onClick={() => pick(c)}>Badlein</button></div>)}</div>
       {sel && <div style={{ ...card, display: "grid", gap: 8 }}><b>{sel.name}</b>
         <label>Username (customer ki email)<input style={inp} type="email" autoCapitalize="none" value={un} onChange={(e) => setUn(e.target.value)} /></label>
         <label>Password {sel.username ? "(khali chhoden to purana rahega)" : "(aap khud set karein, kam az kam 6)"}<input style={inp} type="text" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
