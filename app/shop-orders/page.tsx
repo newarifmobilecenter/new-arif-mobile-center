@@ -26,7 +26,7 @@ export default function ShopOrders() {
     <div style={{ display: "flex", gap: 6, margin: "12px 0", flexWrap: "wrap" }}>{[["", "Naye + Confirmed"], ["DONE", "Poore"], ["CANCELLED", "Cancel"]].map(([v, l]) => <button key={v} style={{ ...b, background: st === v ? "#2563eb" : "transparent", color: st === v ? "#fff" : "inherit" }} onClick={() => setSt(v)}>{l}</button>)}</div>
     {err && <p style={{ color: "#dc2626" }}>{err}</p>}{loading && !rows.length && <p>Loading…</p>}{!loading && !rows.length && !err && <p>Koi order nahi.</p>}
     <div style={{ display: "grid", gap: 10 }}>{rows.map((o) => <div key={o._id} style={{ border: `1px solid ${o.status === "NEW" ? "#f59e0b" : "rgba(120,160,200,.4)"}`, borderRadius: 12, padding: 12, background: "rgba(255,255,255,.06)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}><b>{o.orderNo} · {o.customerName}</b><span>{LBL[o.status] || o.status} · {o.level === "1" ? "Wholesale" : "Retail"} · {o.source === "LINK" ? "Customer link" : "Public"}</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}><b>{o.orderNo} · {o.customerName}</b><span>{LBL[o.status] || o.status} · {o.level === "1" ? "Wholesale" : "Retail"} · {o.source !== "PUBLIC" ? "Customer login" : "Online"}</span></div>
       <div style={{ fontSize: 12, opacity: .8 }}>{o.phone} · {new Date(o.createdAt).toLocaleString("en-PK")}</div>
       <ul style={{ margin: "8px 0", paddingLeft: 18 }}>{o.items.map((i, k) => <li key={k}>{i.name} × {i.qty} — Rs. {money(i.price * i.qty)}</li>)}</ul>
       {o.note && <div style={{ fontStyle: "italic", marginBottom: 6 }}>Note: {o.note}</div>}

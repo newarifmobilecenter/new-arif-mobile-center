@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/mongodb";
 import { SHOP } from "@/lib/shop";
-import { customerByToken, esc, levelOf, loadStoreCfg, priceOf, shopTitle, shopWhatsApp, stockOf } from "@/lib/storeServer";
+import { storeCustomer } from "@/lib/storeAuth";
+import { esc, levelOf, loadStoreCfg, priceOf, shopTitle, shopWhatsApp, stockOf } from "@/lib/storeServer";
 
 export const dynamic = "force-dynamic";
 const PAGE = 48;
@@ -12,7 +13,8 @@ export async function GET(req: NextRequest) {
     const d = await db(); const cfg = await loadStoreCfg(d);
     if (!cfg.enabled) return NextResponse.json({ closed: true, shop: { title: shopTitle(cfg) } });
     const sp = req.nextUrl.searchParams;
-    const cust = await customerByToken(d, sp.get("token") || "");
+    const cust = await storeCustomer(d, req);
+    if (!cust) return NextResponse.json({ login: true, error: "Login karein." }, { status: 401 });
     const level = levelOf(cust);
     const q = String(sp.get("q") || "").trim().slice(0, 60), cat = String(sp.get("cat") || "").trim().slice(0, 80);
     const page = Math.max(1, Math.min(500, Number(sp.get("page")) || 1));

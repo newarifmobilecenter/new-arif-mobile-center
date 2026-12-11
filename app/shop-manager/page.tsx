@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type P = { id: string; name: string; category: string; price: number; wholesale: number; stock: number; hidden: boolean; img: string };
 type Cfg = { enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: string; hideOut: boolean; note: string };
-type Cu = { id: string; name: string; phone: string; level: string; hasLink: boolean };
+type Cu = { id: string; name: string; phone: string; level: string; username: string };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK");
 const toIntl = (p: string) => { const d = p.replace(/\D/g, ""); return d.startsWith("92") ? d : d.startsWith("0") ? "92" + d.slice(1) : d; };
 
@@ -48,16 +48,24 @@ export default function ShopManager() {
   useEffect(() => { if (tab === "settings" && !cfg) fetch("/api/shop-manager/settings", { cache: "no-store" }).then((r) => r.json()).then(setCfg).catch(() => {}); }, [tab, cfg]);
   async function saveCfg() { const r = await fetch("/api/shop-manager/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) }); if (r.ok) { setCfg(await r.json()); flash("Settings save ho gayin."); } else flash("Save nahi hua."); }
 
-  // links
-  const [cq, setCq] = useState(""), [cl, setCl] = useState<Cu[]>([]), [made, setMade] = useState<{ name: string; phone: string; level: string; url: string } | null>(null);
-  useEffect(() => { if (cq.trim().length < 2) { setCl([]); return; } const t = setTimeout(() => fetch(`/api/shop-manager/customers?q=${encodeURIComponent(cq)}`).then((r) => r.json()).then((d) => setCl(Array.isArray(d) ? d : [])), 250); return () => clearTimeout(t); }, [cq]);
-  async function mk(c: Cu, reset = false) {
-    if (reset && !confirm("Naya link banega, customer ka purana link band ho jayega. Theek hai?")) return;
-    const r = await fetch("/api/shop-manager/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: c.id, reset }) }); const d = await r.json();
-    if (r.ok) setMade({ name: d.name, phone: d.phone, level: d.level, url: `${origin}/store?c=${d.token}` }); else flash(d.error || "Link nahi bana.");
+  // customer access (username + password)
+  const [cq, setCq] = useState(""), [cl, setCl] = useState<Cu[]>([]), [sel, setSel] = useState<Cu | null>(null), [un, setUn] = useState(""), [pw, setPw] = useState(""), [made, setMade] = useState<{ name: string; phone: string; user: string; pass: string } | null>(null);
+  const search = useCallback(() => { if (cq.trim().length < 2) { setCl([]); return; } fetch(`/api/shop-manager/customers?q=${encodeURIComponent(cq)}`).then((r) => r.json()).then((d) => setCl(Array.isArray(d) ? d : [])); }, [cq]);
+  useEffect(() => { const t = setTimeout(search, 250); return () => clearTimeout(t); }, [search]);
+  const pick = (c: Cu) => { setSel(c); setUn(c.username || ""); setPw(""); setMade(null); };
+  async function saveAccess() {
+    if (!sel) return;
+    const r = await fetch("/api/shop-manager/access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: sel.id, username: un, password: pw }) }); const d = await r.json();
+    if (!r.ok) return flash(d.error || "Save nahi hua.");
+    setMade({ name: d.name, phone: d.phone, user: d.username, pass: pw }); setSel({ ...sel, username: d.username }); setPw(""); search(); flash("Access save ho gaya.");
+  }
+  async function stopAccess() {
+    if (!sel || !confirm(`${sel.name} ka shop access band karein? Uska username/password khatam ho jayega.`)) return;
+    await fetch(`/api/shop-manager/access?customerId=${sel.id}`, { method: "DELETE" }); setSel(null); setMade(null); search(); flash("Access band kar diya.");
   }
   const copy = (t: string) => { navigator.clipboard?.writeText(t).then(() => flash("Copy ho gaya."), () => flash("Copy nahi hua.")); };
   const waShare = (phone: string, text: string) => window.open(`https://wa.me/${toIntl(phone)}?text=${encodeURIComponent(text)}`, "_blank");
+  const msgFor = (m: { name: string; user: string; pass: string }) => `Assalam o Alaikum ${m.name},\nAap ka online shop access:\nLink: ${link}\nUsername: ${m.user}\nPassword: ${m.pass}\nIs link par login kar ke rates aur availability dekhein aur order karein. Password kisi ko na batayein.`;
 
   const inp: React.CSSProperties = { padding: "9px 11px", borderRadius: 9, border: "1px solid #8aa", background: "#fff", color: "#111", fontSize: 14, width: "100%" };
   const card: React.CSSProperties = { border: "1px solid rgba(120,160,200,.4)", borderRadius: 12, padding: 12, background: "rgba(255,255,255,.06)" };
@@ -67,7 +75,7 @@ export default function ShopManager() {
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}><h1 style={{ margin: 0 }}>🌐 Online Shop Manager</h1><div style={{ display: "flex", gap: 8 }}><Link href="/shop-orders" style={{ ...btn(), textDecoration: "none", color: "inherit" }}>📥 Online Orders</Link><Link href="/" style={{ ...btn(), textDecoration: "none", color: "inherit" }}>← Home</Link></div></div>
     <div style={{ ...card, margin: "12px 0", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span>Public link:</span><b style={{ wordBreak: "break-all" }}>{link}</b>
       <button style={btn()} onClick={() => copy(link)}>Copy</button><button style={btn()} onClick={() => window.open(link, "_blank")}>Open</button><button style={btn()} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent("Hamari online shop dekhein (rates aur availability): " + link)}`, "_blank")}>WhatsApp</button></div>
-    <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{(["products", "settings", "links"] as const).map((t) => <button key={t} style={btn(tab === t)} onClick={() => setTab(t)}>{t === "products" ? "📦 Products & Photos" : t === "settings" ? "⚙️ Shop Settings" : "🔗 Customer Links"}</button>)}</div>
+    <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{(["products", "settings", "links"] as const).map((t) => <button key={t} style={btn(tab === t)} onClick={() => setTab(t)}>{t === "products" ? "📦 Products & Photos" : t === "settings" ? "⚙️ Shop Settings" : "🔑 Customer Access"}</button>)}</div>
     {msg && <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", background: "#111", color: "#fff", padding: "10px 18px", borderRadius: 10, zIndex: 99 }}>{msg}</div>}
 
     {tab === "products" && <div>
@@ -96,12 +104,15 @@ export default function ShopManager() {
       <button style={btn(true)} onClick={() => void saveCfg()}>💾 Save</button></div>}
 
     {tab === "links" && <div style={{ display: "grid", gap: 10, maxWidth: 640 }}>
-      <p style={{ margin: 0, opacity: .85, fontSize: 13 }}>Saved customer ka apna private link banayein. Is link se customer ko uske level ke rates (wholesale/retail) dikhte hain, aur order uske naam par POS mein aata hai. Link sirf usi ko bhejein.</p>
-      <input style={inp} placeholder="Customer ka naam ya number search karein…" value={cq} onChange={(e) => setCq(e.target.value)} />
-      {cl.map((c) => <div key={c.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><div><b>{c.name}</b><div style={{ fontSize: 12, opacity: .8 }}>{c.phone || "Number nahi"} · {c.level === "1" ? "Wholesale" : "Retail"}</div></div><div style={{ display: "flex", gap: 6 }}><button style={btn(true)} onClick={() => void mk(c)}>{c.hasLink ? "Link dekhein" : "Link banayein"}</button>{c.hasLink && <button style={btn()} onClick={() => void mk(c, true)}>Reset</button>}</div></div>)}
-      {made && <div style={{ ...card, borderColor: "#22c55e" }}><b>{made.name}</b> · {made.level === "1" ? "Wholesale" : "Retail"} rates<div style={{ wordBreak: "break-all", margin: "8px 0" }}>{made.url}</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button style={btn()} onClick={() => copy(made.url)}>Copy</button>
-          <button style={btn(true)} onClick={() => waShare(made.phone, `Assalam o Alaikum ${made.name}, ye aap ka apna online shop link hai (aap ke rates aur availability yahan dekh kar order kar sakte hain):\n${made.url}`)}>💬 Customer ko WhatsApp</button></div>
+      <p style={{ margin: 0, opacity: .85, fontSize: 13 }}>Online shop sirf unhi customers ko khulta hai jin ko aap username (email) aur password dein. Sirf link mil jane se koi kuch nahi dekh sakta. Customer ko uske level ke rates (wholesale/retail) dikhte hain aur order us ke naam par POS mein aata hai.</p>
+      <input style={inp} placeholder="Saved customer ka naam ya number search karein…" value={cq} onChange={(e) => setCq(e.target.value)} />
+      {cl.map((c) => <div key={c.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}><div><b>{c.name}</b><div style={{ fontSize: 12, opacity: .8 }}>{c.phone || "Number nahi"} · {c.level === "1" ? "Wholesale" : "Retail"} · {c.username ? `✔ ${c.username}` : "Access nahi"}</div></div><button style={btn(true)} onClick={() => pick(c)}>{c.username ? "Badlein" : "Access dein"}</button></div>)}
+      {sel && <div style={{ ...card, display: "grid", gap: 8 }}><b>{sel.name}</b>
+        <label>Username (customer ki email)<input style={inp} type="email" autoCapitalize="none" value={un} onChange={(e) => setUn(e.target.value)} /></label>
+        <label>Password {sel.username ? "(khali chhoden to purana rahega)" : "(aap khud set karein, kam az kam 6)"}<input style={inp} type="text" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button style={btn(true)} onClick={() => void saveAccess()}>💾 Save</button>{sel.username && <button style={btn()} onClick={() => void stopAccess()}>Access band karein</button>}</div></div>}
+      {made && <div style={{ ...card, borderColor: "#22c55e" }}><b>{made.name}</b> ka access tayyar hai.<div style={{ margin: "8px 0", wordBreak: "break-all" }}>Link: {link}<br />Username: {made.user}<br />{made.pass ? `Password: ${made.pass}` : "Password: (purana hi hai)"}</div>
+        {made.pass && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button style={btn()} onClick={() => copy(msgFor(made))}>Copy</button><button style={btn(true)} onClick={() => waShare(made.phone, msgFor(made))}>💬 Customer ko WhatsApp</button></div>}
         {!made.phone && <p style={{ color: "#c2410c", fontSize: 12 }}>Is customer ka number saved nahi, WhatsApp khali number par khulega.</p>}</div>}</div>}
   </main>;
 }

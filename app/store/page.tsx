@@ -1,5 +1,5 @@
 "use client";
-// Public online catalog (login nahi chahiye). ?c=<token> = customer ka private link (unke level ke rates + unke naam par order).
+// Customer online catalog: sirf username/password wale saved customers (login ke baghair kuch nahi dikhta).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Item = { id: string; name: string; category: string; brand: string; price: number; stock: number; img: string };
@@ -8,32 +8,34 @@ const money = (n: number) => Number(n || 0).toLocaleString("en-PK", { maximumFra
 const CART_KEY = "na-store-cart";
 
 export default function StorePage() {
-  const [token, setToken] = useState("");
+  const [info, setInfo] = useState<{ title: string; tagline: string; whatsapp: string; closed?: boolean } | null>(null);
+  const [needLogin, setNeedLogin] = useState(false); const [lu, setLu] = useState(""); const [lp, setLp] = useState(""); const [lerr, setLerr] = useState(""); const [lbusy, setLbusy] = useState(false);
   const [q, setQ] = useState(""); const [cat, setCat] = useState("");
   const [data, setData] = useState<Cat | null>(null); const [items, setItems] = useState<Item[]>([]);
   const [page, setPage] = useState(1); const [loading, setLoading] = useState(true); const [err, setErr] = useState("");
   const [cart, setCart] = useState<Record<string, { it: Item; qty: number }>>({});
-  const [open, setOpen] = useState(false); const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [note, setNote] = useState("");
+  const [open, setOpen] = useState(false); const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false); const [done, setDone] = useState<null | { orderNo: string; total: number; waLink: string }>(null); const [formErr, setFormErr] = useState("");
-  const seq = useRef(0);
+  const seq = useRef(0); const [loginTick, setLoginTick] = useState(0);
 
   useEffect(() => {
-    try { const t = (()=>{const p=new URLSearchParams(location.search);return p.get("c")||p.get("token")||"";})(); setToken(t); } catch {}
+    fetch("/api/store/info", { cache: "no-store" }).then((r) => r.json()).then(setInfo).catch(() => {});
     try { const c = JSON.parse(localStorage.getItem(CART_KEY) || "{}"); if (c && typeof c === "object") setCart(c); } catch {}
-    try { setName(localStorage.getItem("na-store-name") || ""); setPhone(localStorage.getItem("na-store-phone") || ""); } catch {}
   }, []);
   useEffect(() => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {} }, [cart]);
 
   const load = useCallback(async (pg: number, replace: boolean) => {
     const my = ++seq.current; setLoading(true); setErr("");
     try {
-      const u = new URLSearchParams({ page: String(pg) }); if (q.trim()) u.set("q", q.trim()); if (cat) u.set("cat", cat); if (token) u.set("token", token);
+      const u = new URLSearchParams({ page: String(pg) }); if (q.trim()) u.set("q", q.trim()); if (cat) u.set("cat", cat);
       const r = await fetch(`/api/store/catalog?${u}`, { cache: "no-store" }); const d = await r.json();
       if (my !== seq.current) return;
+      if (r.status === 401) { setNeedLogin(true); setLoading(false); return; }
+      setNeedLogin(false);
       if (!r.ok) throw new Error(d.error || "Catalog nahi khula.");
       setData(d); setPage(d.page || pg); setItems((cur) => (replace ? d.items || [] : [...cur, ...(d.items || [])]));
     } catch (e: any) { if (my === seq.current) setErr(e?.message || "Internet check karein."); } finally { if (my === seq.current) setLoading(false); }
-  }, [q, cat, token]);
+  }, [q, cat, loginTick]);
   useEffect(() => { const t = setTimeout(() => void load(1, true), q ? 350 : 0); return () => clearTimeout(t); }, [load, q]);
 
   // Rate badal gaya ho (ya naya link) to cart ke rate naye catalog se update
@@ -44,24 +46,39 @@ export default function StorePage() {
 
   async function send() {
     setFormErr("");
-    if (!token && (name.trim().length < 2 || phone.replace(/\D/g, "").length < 10)) return setFormErr("Apna naam aur sahi mobile number likhein.");
     setBusy(true);
     try {
-      try { localStorage.setItem("na-store-name", name); localStorage.setItem("na-store-phone", phone); } catch {}
-      const r = await fetch("/api/store/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, name, phone, note, items: lines.map((l) => ({ id: l.it.id, qty: l.qty })) }) });
-      const d = await r.json(); if (!r.ok) throw new Error(d.error || "Order nahi gaya.");
+      const r = await fetch("/api/store/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note, items: lines.map((l) => ({ id: l.it.id, qty: l.qty })) }) });
+      const d = await r.json(); if (r.status === 401) { setNeedLogin(true); setOpen(false); } if (!r.ok) throw new Error(d.error || "Order nahi gaya.");
       setDone({ orderNo: d.orderNo, total: d.total, waLink: d.waLink }); setCart({}); setNote("");
     } catch (e: any) { setFormErr(e?.message || "Order nahi gaya. Internet check karein."); } finally { setBusy(false); }
   }
   const catList = useMemo(() => data?.cats || [], [data]);
 
-  if (data?.closed) return <div className="st"><style>{CSS}</style><div className="stClosed"><h1>{data.shop.title}</h1><p>Shop ka online catalog abhi band hai. Hum se WhatsApp par rabta karein.</p></div></div>;
+  async function login() {
+    setLerr(""); setLbusy(true);
+    try { const r = await fetch("/api/store/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user: lu, pass: lp }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || "Login nahi hua."); setLp(""); setNeedLogin(false); setLoginTick((x) => x + 1); }
+    catch (e: any) { setLerr(e?.message || "Internet check karein."); } finally { setLbusy(false); }
+  }
+  async function logout() { await fetch("/api/store/logout", { method: "POST" }); setCart({}); setItems([]); setData(null); setNeedLogin(true); }
+
+  if (info?.closed || data?.closed) return <div className="st"><style>{CSS}</style><div className="stClosed"><h1>{info?.title || data?.shop.title}</h1><p>Shop ka online catalog abhi band hai. Hum se WhatsApp par rabta karein.</p></div></div>;
+  if (needLogin) return <div className="st"><style>{CSS}</style><div className="stLogin"><div className="stLbox">
+    <h1>{info?.title || "Online Shop"}</h1><p className="muted">{info?.tagline}</p>
+    <h2>🔒 Customer Login</h2>
+    <input placeholder="Username / Email" autoCapitalize="none" autoCorrect="off" value={lu} onChange={(e) => setLu(e.target.value)} />
+    <input placeholder="Password" type="password" value={lp} onChange={(e) => setLp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void login()} />
+    {lerr && <div className="stErr">{lerr}</div>}
+    <button className="stSend" disabled={lbusy || !lu || !lp} onClick={() => void login()}>{lbusy ? "Check ho raha hai…" : "Login"}</button>
+    <p className="muted c">Username aur password dukan se hasil karein.</p>
+    {info?.whatsapp && <a className="stWa big" href={`https://wa.me/${info.whatsapp}?text=${encodeURIComponent("Assalam o Alaikum, mujhe online shop ka username/password chahiye.")}`} target="_blank" rel="noreferrer">💬 Dukan se WhatsApp par mangwayein</a>}
+  </div></div></div>;
 
   return <div className="st"><style>{CSS}</style>
     <header className="stHead">
       <div className="stTop"><div><h1>{data?.shop.title || "Online Shop"}</h1><p>{data?.shop.tagline}</p></div>
         {wa && <a className="stWa" href={`https://wa.me/${wa}?text=${encodeURIComponent("Assalam o Alaikum, mujhe rate / availability puchni hai.")}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>}</div>
-      {data?.customer && <div className="stHi">Assalam o Alaikum, <b>{data.customer.name}</b> {level ? "· Aap ko Wholesale rates dikh rahe hain" : "· Aap ke rates"}</div>}
+      {data?.customer && <div className="stHi">Assalam o Alaikum, <b>{data.customer.name}</b> {level ? "· Wholesale rates" : "· Aap ke rates"} <button className="stOut" onClick={() => void logout()}>Logout</button></div>}
       {data?.shop.note && <div className="stNote">{data.shop.note}</div>}
       <input className="stSearch" placeholder="🔍 Item search: model ya naam (jaise: tecno spark lcd)" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="stCats"><button className={!cat ? "on" : ""} onClick={() => setCat("")}>Sab</button>{catList.map((c) => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c}</button>)}</div>
@@ -93,7 +110,6 @@ export default function StorePage() {
           <div className="stLines">{lines.map((l) => <div className="stLine" key={l.it.id}><div><div className="n">{l.it.name}</div><div className="muted">Rs. {money(l.it.price)} × {l.qty} = <b>Rs. {money(l.it.price * l.qty)}</b></div></div>
             <div className="stQty sm"><button onClick={() => add(l.it, -1)}>−</button><b>{l.qty}</b><button onClick={() => add(l.it, 1)}>+</button></div></div>)}</div>
           <div className="stTotal">Total <b>Rs. {money(total)}</b></div>
-          {!token && <div className="stForm"><input placeholder="Aap ka naam" value={name} onChange={(e) => setName(e.target.value)} /><input placeholder="Mobile number (03xx…)" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>}
           <textarea className="stTa" placeholder="Koi note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
           {formErr && <div className="stErr">{formErr}</div>}
           <button className="stSend" disabled={busy || !lines.length} onClick={() => void send()}>{busy ? "Bhej rahe hain…" : "✅ Order bhejein"}</button>
@@ -109,7 +125,7 @@ const CSS = `
 .stHead{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0b2a4a,#0f4c81 60%,#1d8fe8);color:#fff;padding:12px 14px 10px;box-shadow:0 3px 14px rgba(11,42,74,.3)}
 .stTop{display:flex;align-items:center;justify-content:space-between;gap:10px}.stTop h1{font-size:20px;font-weight:800}.stTop p{font-size:12px;opacity:.85}
 .stWa{background:#22c55e;color:#fff;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}.stWa.big{display:block;text-align:center;margin:12px 0;padding:13px;font-size:16px;border-radius:12px}
-.stHi{margin-top:8px;background:rgba(255,255,255,.15);padding:6px 10px;border-radius:8px;font-size:13px}.stNote{margin-top:6px;font-size:12px;opacity:.9}
+.stHi{margin-top:8px;background:rgba(255,255,255,.15);padding:6px 10px;border-radius:8px;font-size:13px}.stOut{float:right;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:2px 10px;font-weight:700;cursor:pointer}.stLogin{min-height:100%;display:flex;align-items:center;justify-content:center;padding:18px}.stLbox{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:380px;display:grid;gap:10px;box-shadow:0 8px 30px rgba(11,42,74,.18)}.stLbox h1{font-size:22px;color:#0b2a4a}.stLbox h2{font-size:17px;margin-top:6px}.stLbox input{padding:12px;border:1.5px solid #b6d6f0;border-radius:10px;font-size:15px}.stNote{margin-top:6px;font-size:12px;opacity:.9}
 .stSearch{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;border:0;font-size:15px;outline:0;background:#fff;color:#0b2540}
 .stCats{display:flex;gap:6px;overflow-x:auto;margin-top:9px;padding-bottom:2px;scrollbar-width:none}.stCats::-webkit-scrollbar{display:none}
 .stCats button{flex:0 0 auto;border:0;background:rgba(255,255,255,.18);color:#fff;padding:6px 13px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer}.stCats button.on{background:#fff;color:#0b6fcf}

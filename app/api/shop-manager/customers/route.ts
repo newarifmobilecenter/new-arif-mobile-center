@@ -10,5 +10,5 @@ export async function GET(req: NextRequest) {
   if (q.length < 2) return NextResponse.json([]);
   const re = new RegExp(esc(q), "i");
   const rows = await (await db()).collection("customers").find({ $or: [{ name: re }, { phone: re }, { mobile: re }] }).limit(12).toArray();
-  return NextResponse.json(rows.map((c: any) => ({ id: String(c._id), name: String(c.name || ""), phone: String(c.mobile || c.phone || ""), level: levelOf(c), hasLink: !!c.shopToken })));
+  return NextResponse.json(rows.map((c: any) => ({ id: String(c._id), name: String(c.name || ""), phone: String(c.mobile || c.phone || ""), level: levelOf(c), username: String(c.shopUser || "") })));
 }

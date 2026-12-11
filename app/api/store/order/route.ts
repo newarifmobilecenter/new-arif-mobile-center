@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/mongodb";
 import { nextNumber } from "@/lib/counters";
-import { customerByToken, levelOf, loadStoreCfg, oid, priceOf, shopTitle, shopWhatsApp, stockOf } from "@/lib/storeServer";
+import { storeCustomer } from "@/lib/storeAuth";
+import { levelOf, loadStoreCfg, oid, priceOf, shopTitle, shopWhatsApp, stockOf } from "@/lib/storeServer";
 
 export const dynamic = "force-dynamic";
 const hits = new Map<string, number[]>();
@@ -15,9 +16,10 @@ export async function POST(req: NextRequest) {
     const b = await req.json().catch(() => ({}));
     const d = await db(); const cfg = await loadStoreCfg(d);
     if (!cfg.enabled) return NextResponse.json({ error: "Shop abhi band hai." }, { status: 403 });
-    const cust = await customerByToken(d, String(b.token || "")); const level = levelOf(cust);
-    const name = cust ? String(cust.name || "") : clean(b.name, 80), phone = cust ? String(cust.mobile || cust.phone || cust.phoneNo || "") : clean(b.phone, 20);
-    if (!cust && (name.length < 2 || phone.replace(/\D/g, "").length < 10)) return NextResponse.json({ error: "Apna naam aur sahi mobile number likhein." }, { status: 400 });
+    const cust = await storeCustomer(d, req);
+    if (!cust) return NextResponse.json({ error: "Pehle login karein." }, { status: 401 });
+    const level = levelOf(cust);
+    const name = String(cust.name || ""), phone = String(cust.mobile || cust.phone || cust.phoneNo || "");
     const want = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map((x: any) => ({ id: oid(x?.id), qty: Math.max(1, Math.min(999, Math.floor(Number(x?.qty) || 1))) })).filter((x: any) => x.id);
     if (!want.length) return NextResponse.json({ error: "Cart khali hai." }, { status: 400 });
     const prods = await d.collection("products").find({ _id: { $in: want.map((x: any) => x.id) }, shopHidden: { $ne: true } }).toArray();
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
     if (!items.length) return NextResponse.json({ error: "Ye items ab available nahi hain." }, { status: 400 });
     const total = items.reduce((a, i) => a + i.total, 0), orderNo = await nextNumber(d, "shopOrder");
     const note = clean(b.note, 300);
-    await d.collection("shopOrders").insertOne({ orderNo, status: "NEW", customerId: cust ? String(cust._id) : null, customerName: name, phone, level, items, total, note, source: cust ? "LINK" : "PUBLIC", createdAt: new Date() });
+    await d.collection("shopOrders").insertOne({ orderNo, status: "NEW", customerId: String(cust._id), customerName: name, phone, level, items, total, note, source: "LOGIN", createdAt: new Date() });
     hits.set(ip, [...recent, now]);
     const lines = [`*New Order ${orderNo}*`, `${name}${phone ? ` (${phone})` : ""}${level === "1" ? " - Wholesale" : ""}`, "", ...items.map((i, n) => `${n + 1}. ${i.name} x${i.qty} = Rs. ${i.total.toLocaleString("en-US")}`), "", `*Total: Rs. ${total.toLocaleString("en-US")}*`, ...(note ? [`Note: ${note}`] : [])];
     const text = lines.join("\n"), wa = shopWhatsApp(cfg);

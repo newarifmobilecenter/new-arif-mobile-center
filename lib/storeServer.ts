@@ -23,11 +23,6 @@ export async function loadStoreCfg(d: Db): Promise<StoreCfg> {
 export const shopWhatsApp = (c: StoreCfg) => toIntl(c.whatsapp || SHOP.phones[0] || "");
 export const shopTitle = (c: StoreCfg) => c.title || SHOP.name;
 
-/** Customer ka private link token se; token na ho ya galat ho to null (public retail). */
-export async function customerByToken(d: Db, token: string) {
-  const t = str(token, 60); if (t.length < 12) return null;
-  return (await d.collection("customers").findOne({ shopToken: t })) as any;
-}
 export const levelOf = (c: any) => (c && (/wholesale/i.test(String(c.type || "")) || String(c.priceLevel ?? "") === "1") ? "1" : "0");
 export const priceOf = (p: any, level: string) => Number(level === "1" ? (p.wholesalePrice ?? p.wholesale ?? p.price ?? 0) : (p.price ?? 0));
 export const stockOf = (p: any) => Number(p.stock ?? p.quantity ?? 0);
