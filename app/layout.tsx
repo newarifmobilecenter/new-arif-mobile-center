@@ -1,10 +1,7 @@
 import { SHOP } from "@/lib/shop";
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import AuthNavigation from "./components/AuthNavigation";
-import AutoBackup from "./components/AutoBackup";
-import NegativeStockReminder from "./components/NegativeStockReminder";
-import AutoPrintJobs from "./components/AutoPrintJobs";
+import PrivateChrome from "./components/PrivateChrome";
 import Toaster from "./components/Toaster";
 import BusyIndicator from "./components/BusyIndicator";
 import "./globals.css";
@@ -27,12 +24,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} /></head>
       <body>
         <BusyIndicator />
-        <AuthNavigation />
-        <AutoBackup />
-        <NegativeStockReminder />
-        <AutoPrintJobs />
+        <PrivateChrome />
         {children}
-        <div className="helplineMark no-print-hide" aria-hidden="true"><span>Helpline: {SHOP.helpline}</span></div>
+        <div className="helplineMark no-print-hide storeHide" aria-hidden="true"><span>Helpline: {SHOP.helpline}</span></div>
         <Toaster />
         <Analytics />
       </body>

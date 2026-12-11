@@ -11,6 +11,7 @@ export const NUMBER_KINDS = {
   localPurchase: "LP",
   voucher: "V",
   walking: "WC",
+  shopOrder: "SO",
 } as const;
 export type NumberKind = keyof typeof NUMBER_KINDS;
 

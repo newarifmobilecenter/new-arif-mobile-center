@@ -71,6 +71,7 @@ html[data-theme="light"] [data-cat="accounts"]{--c:#4f46e5;--cb:#e0e7ff}
 html[data-theme="light"] [data-cat="bank"]{--c:#0369a1;--cb:#e0f2fe}
 html[data-theme="light"] [data-cat="cheque"]{--c:#65a30d;--cb:#ecfccb}
 html[data-theme="light"] [data-cat="orders"]{--c:#c2410c;--cb:#ffe4d6}
+html[data-theme="light"] [data-cat="shop"]{--c:#0e7490;--cb:#d7f3fa}
 html[data-theme="light"] [data-cat="slips"]{--c:#9333ea;--cb:#f3e8ff}
 html[data-theme="light"] [data-cat="more"]{--c:#334155;--cb:#e2e8f0}
 html[data-theme="light"] .dashboardCategoryPanel{border-top:4px solid var(--c,#1d8fe8);background:linear-gradient(180deg,var(--cb,#e3f2ff) 0,#fff 90px)}

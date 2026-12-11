@@ -8,6 +8,7 @@ export async function middleware(req: NextRequest) {
     pathname === "/login" ||
     pathname.startsWith("/api/auth/") ||
     pathname === "/api/health" ||
+    pathname === "/store" || pathname.startsWith("/api/store/") ||
     pathname.startsWith("/_next/") ||
     pathname === "/favicon.ico"
   ) return NextResponse.next();

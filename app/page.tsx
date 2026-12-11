@@ -94,6 +94,10 @@ const allCategories = [
     ["Urgent Order Book","Repair ke liye jo parts stock mein nahi, category wise list","/orders"],
     ["Out of Stock","Jo saman stock mein nahi (Panel, CHB Strip, Back Ring...)","/orders?tab=stock"],
   ]},
+  { id:"shop", title:"Online Shop", icon:"🌐", items:[
+    ["Online Orders","Customers ke website orders (WhatsApp bhi aata hai)","/shop-orders"],
+    ["Shop Manager","Photos, link, customer links aur shop settings","/shop-manager"],
+  ]},
   { id:"slips", title:"Slips", icon:"🖨️", items:[
     ["Repair Receiving Slip","Customer phone receiving slip kholen","/repairs"],
     ["Sale Invoice","Sale invoice aur print options","/invoices"],
