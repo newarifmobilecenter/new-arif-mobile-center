@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { savePhoto, removePhoto } from "@/lib/blobStore";
+import { blobToken, savePhoto, removePhoto } from "@/lib/blobStore";
 import { db } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth";
 import { catKey, loadStoreCfg } from "@/lib/storeServer";
@@ -23,7 +23,7 @@ export async function GET() {
 }
 export async function POST(req: NextRequest) {
   if (!(await getSession())) return NextResponse.json({ error: "Login required." }, { status: 401 });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return NextResponse.json({ error: "Photo storage abhi setup nahi: Vercel → Storage → Blob banayein aur project se connect karein, phir redeploy." }, { status: 503 });
+  if (!blobToken()) return NextResponse.json({ error: "Photo storage connect nahi hua: Vercel → Storage → Blob store → Projects mein is project ko Preview aur Production dono ke sath connect karein, phir naya deployment (Settings → Environment Variables mein ..._READ_WRITE_TOKEN dikhna chahiye)." }, { status: 503 });
   const b = await req.json().catch(() => ({})), cat = String(b.cat || "").trim().slice(0, 80), data = String(b.dataUrl || "");
   if (!cat || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 600_000) return NextResponse.json({ error: "Photo theek nahi ya bohat bari hai." }, { status: 400 });
   const d = await db(), cfg = await loadStoreCfg(d), old = cfg.catPhotos.find((x) => catKey(x.cat) === catKey(cat));
@@ -38,6 +38,6 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   if (!(await getSession())) return NextResponse.json({ error: "Login required." }, { status: 401 });
   const cat = String(req.nextUrl.searchParams.get("cat") || ""), d = await db(), cfg = await loadStoreCfg(d), old = cfg.catPhotos.find((x) => catKey(x.cat) === catKey(cat));
-  if (old) { await d.collection("settings").updateOne({}, { $set: { "store.catPhotos": cfg.catPhotos.filter((x) => x !== old) } }); if (process.env.BLOB_READ_WRITE_TOKEN) await removePhoto(old.url); }
+  if (old) { await d.collection("settings").updateOne({}, { $set: { "store.catPhotos": cfg.catPhotos.filter((x) => x !== old) } }); if (blobToken()) await removePhoto(old.url); }
   return NextResponse.json({ ok: true });
 }
