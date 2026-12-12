@@ -12,7 +12,13 @@ export async function GET() {
   const d = await db(), cfg = await loadStoreCfg(d);
   const rows = await d.collection("products").aggregate([{ $group: { _id: "$category", n: { $sum: 1 } } }]).toArray();
   const photos = new Map(cfg.catPhotos.map((x) => [catKey(x.cat), x.url]));
-  const cats = rows.filter((r: any) => String(r._id || "").trim()).map((r: any) => ({ cat: String(r._id).trim(), count: Number(r.n), url: photos.get(catKey(r._id)) || "" })).sort((a, b) => a.cat.localeCompare(b.cat));
+  // "INCELL" / "Incell" jaise farq wale naam ek hi category ginay jate hain
+  const m = new Map<string, { cat: string; count: number; best: number; url: string }>();
+  for (const r of rows as any[]) {
+    const name = String(r._id || "").trim(); if (!name) continue; const k = catKey(name), n = Number(r.n), cur = m.get(k);
+    if (!cur) m.set(k, { cat: name, count: n, best: n, url: photos.get(k) || "" }); else { cur.count += n; if (n > cur.best) { cur.best = n; cur.cat = name; } }
+  }
+  const cats = [...m.values()].map(({ cat, count, url }) => ({ cat, count, url })).sort((x, y) => x.cat.localeCompare(y.cat));
   return NextResponse.json({ cats });
 }
 export async function POST(req: NextRequest) {
