@@ -8,17 +8,17 @@ type Cu = { id: string; name: string; phone: string; level: string; username: st
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK");
 const toIntl = (p: string) => { const d = p.replace(/\D/g, ""); return d.startsWith("92") ? d : d.startsWith("0") ? "92" + d.slice(1) : d; };
 
-function resize(file: File): Promise<string> {
+function resize(file: File, S = 480): Promise<string> {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { const S = 480, k = Math.min(1, S / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    im.onload = () => { const k = Math.min(1, S / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
       const x = c.getContext("2d")!; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.72)); };
     im.onerror = () => rej(new Error("Photo khul nahi saki.")); im.src = url;
   });
 }
 
 export default function ShopManager() {
-  const [tab, setTab] = useState<"products" | "settings" | "links">("products");
+  const [tab, setTab] = useState<"products" | "cats" | "settings" | "links">("products");
   const [origin, setOrigin] = useState(""); useEffect(() => setOrigin(location.origin), []);
   const [msg, setMsg] = useState("");
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 2500); };
@@ -42,6 +42,17 @@ export default function ShopManager() {
   }
   async function rmImg(p: P) { setBusy(p.id); await fetch(`/api/shop-manager/image?id=${p.id}`, { method: "DELETE" }); setRows((c) => c.map((x) => x.id === p.id ? { ...x, img: "" } : x)); setBusy(""); }
   async function hide(p: P) { await fetch("/api/shop-manager/products", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, hidden: !p.hidden }) }); setRows((c) => c.map((x) => x.id === p.id ? { ...x, hidden: !p.hidden } : x)); }
+
+  // category photos
+  const [cps, setCps] = useState<{ cat: string; count: number; url: string }[]>([]), [cbusy, setCbusy] = useState("");
+  const loadCats = useCallback(() => { fetch("/api/shop-manager/cat-image", { cache: "no-store" }).then((r) => r.json()).then((d) => setCps(d.cats || [])).catch(() => {}); }, []);
+  useEffect(() => { if (tab === "cats") loadCats(); }, [tab, loadCats]);
+  async function upCat(cat: string, f?: File) {
+    if (!f) return; setCbusy(cat);
+    try { const dataUrl = await resize(f, 640); const r = await fetch("/api/shop-manager/cat-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cat, dataUrl }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); loadCats(); flash("Category ki photo lag gayi."); }
+    catch (e: any) { flash(e?.message || "Photo save nahi hui."); } finally { setCbusy(""); }
+  }
+  async function rmCat(cat: string) { setCbusy(cat); await fetch(`/api/shop-manager/cat-image?cat=${encodeURIComponent(cat)}`, { method: "DELETE" }); loadCats(); setCbusy(""); }
 
   // settings
   const [cfg, setCfg] = useState<Cfg | null>(null);
@@ -88,7 +99,7 @@ export default function ShopManager() {
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}><h1 style={{ margin: 0 }}>🌐 Online Shop Manager</h1><div style={{ display: "flex", gap: 8 }}><Link href="/shop-orders" style={{ ...btn(), textDecoration: "none", color: "inherit" }}>📥 Online Orders</Link><Link href="/" style={{ ...btn(), textDecoration: "none", color: "inherit" }}>← Home</Link></div></div>
     <div style={{ ...card, margin: "12px 0", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span>Public link:</span><b style={{ wordBreak: "break-all" }}>{link}</b>
       <button style={btn()} onClick={() => copy(link)}>Copy</button><button style={btn()} onClick={() => window.open(link, "_blank")}>Open</button><button style={btn()} onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent("Hamari online shop dekhein (rates aur availability): " + link)}`, "_blank")}>WhatsApp</button></div>
-    <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{(["products", "settings", "links"] as const).map((t) => <button key={t} style={btn(tab === t)} onClick={() => setTab(t)}>{t === "products" ? "📦 Products & Photos" : t === "settings" ? "⚙️ Shop Settings" : "🔑 Customer Access"}</button>)}</div>
+    <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{(["products", "cats", "settings", "links"] as const).map((t) => <button key={t} style={btn(tab === t)} onClick={() => setTab(t)}>{t === "products" ? "📦 Products & Photos" : t === "cats" ? "🗂 Category Photos" : t === "settings" ? "⚙️ Shop Settings" : "🔑 Customer Access"}</button>)}</div>
     {msg && <div style={{ position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", background: "#111", color: "#fff", padding: "10px 18px", borderRadius: 10, zIndex: 99 }}>{msg}</div>}
 
     {tab === "products" && <div>
@@ -105,6 +116,14 @@ export default function ShopManager() {
           {p.img && <button style={{ ...btn(), fontSize: 13 }} onClick={() => void rmImg(p)}>🗑</button>}
           <button style={{ ...btn(p.hidden), fontSize: 13 }} onClick={() => void hide(p)}>{p.hidden ? "Dikhayein" : "Chhupayein"}</button></div></div>)}</div>
       <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 12 }}><button style={btn()} disabled={page <= 1} onClick={() => setPage(page - 1)}>← Pehle</button><span>{page}/{pages || 1}</span><button style={btn()} disabled={page >= pages} onClick={() => setPage(page + 1)}>Agle →</button></div></div>}
+
+    {tab === "cats" && <div style={{ display: "grid", gap: 8 }}>
+      <p style={{ margin: 0, opacity: .85, fontSize: 13 }}>Har category ki ek photo lagayein: us category ke wo saare items (naye bhi) jin ki apni photo nahi, un par yehi dikhegi. Kisi item ki apni photo ho to wo pehle dikhti hai. Photo na ho to AML STORE logo.</p>
+      {!cps.length && <p>Categories load ho rahi hain…</p>}
+      {cps.map((c) => <div key={c.cat} style={{ ...card, display: "flex", gap: 10, alignItems: "center" }}>
+        <div style={{ width: 64, height: 64, borderRadius: 10, background: "#cde", overflow: "hidden", flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "center", color: "#357", fontSize: 11 }}>{c.url ? <img src={c.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : "No photo"}</div>
+        <div style={{ flex: 1, minWidth: 0 }}><b>{c.cat}</b><div style={{ fontSize: 12, opacity: .85 }}>{c.count} items</div></div>
+        <div style={{ display: "flex", gap: 6 }}><label style={{ ...btn(), fontSize: 13 }}>{cbusy === c.cat ? "…" : c.url ? "📷 Badlein" : "📷 Photo lagayein"}<input type="file" accept="image/*" hidden onChange={(e) => { void upCat(c.cat, e.target.files?.[0]); e.target.value = ""; }} /></label>{c.url && <button style={{ ...btn(), fontSize: 13 }} onClick={() => void rmCat(c.cat)}>🗑</button>}</div></div>)}</div>}
 
     {tab === "settings" && cfg && <div style={{ ...card, display: "grid", gap: 10, maxWidth: 560 }}>
       <label><input type="checkbox" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} /> Online shop chalu hai</label>
