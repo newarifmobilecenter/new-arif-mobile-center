@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { put, del } from "@vercel/blob";
+import { savePhoto, removePhoto } from "@/lib/blobStore";
 import { db } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth";
 import { loadStoreCfg } from "@/lib/storeServer";
@@ -14,16 +14,16 @@ export async function POST(req: NextRequest) {
   if (!m || data.length > 600_000) return NextResponse.json({ error: "Logo theek nahi ya bohat bara hai." }, { status: 400 });
   const d = await db(), old = await loadStoreCfg(d);
   try {
-    const r = await put(`shop/logo-${Date.now()}.${m[1] === "png" ? "png" : "jpg"}`, Buffer.from(m[2], "base64"), { access: "public", contentType: `image/${m[1]}`, addRandomSuffix: false });
-    await d.collection("settings").updateOne({}, { $set: { "store.logo": r.url } }, { upsert: true });
-    if (old.logo) await del(old.logo).catch(() => {});
-    return NextResponse.json({ ok: true, logo: r.url });
+    const url = await savePhoto(`shop/logo-x.${m[1] === "png" ? "png" : "jpg"}`, Buffer.from(m[2], "base64"), `image/${m[1]}`);
+    await d.collection("settings").updateOne({}, { $set: { "store.logo": url } }, { upsert: true });
+    if (old.logo) await removePhoto(old.logo);
+    return NextResponse.json({ ok: true, logo: url });
   } catch (e: any) { return NextResponse.json({ error: "Logo upload nahi hua: " + String(e?.message || "").slice(0, 120) }, { status: 502 }); }
 }
 export async function DELETE() {
   if (!(await getSession())) return NextResponse.json({ error: "Login required." }, { status: 401 });
   const d = await db(), old = await loadStoreCfg(d);
-  if (old.logo && process.env.BLOB_READ_WRITE_TOKEN) await del(old.logo).catch(() => {});
+  if (old.logo && process.env.BLOB_READ_WRITE_TOKEN) await removePhoto(old.logo);
   await d.collection("settings").updateOne({}, { $set: { "store.logo": "" } }, { upsert: true });
   return NextResponse.json({ ok: true });
 }

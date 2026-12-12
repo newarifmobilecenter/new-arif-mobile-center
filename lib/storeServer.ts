@@ -1,5 +1,6 @@
 import { ObjectId, type Db } from "mongodb";
 import { SHOP } from "./shop";
+import { isOurPhoto } from "./blobStore";
 
 export type StoreCfg = { enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: "label" | "count" | "hide"; hideOut: boolean; note: string; logo: string; catPhotos: { cat: string; url: string }[] };
 
@@ -12,7 +13,7 @@ export function cleanCfg(raw: any): StoreCfg {
   const r = raw || {};
   return {
     enabled: r.enabled !== false, title: str(r.title, 80), tagline: str(r.tagline, 140), whatsapp: str(r.whatsapp, 20),
-    showStock: ["label", "count", "hide"].includes(r.showStock) ? r.showStock : "label", hideOut: !!r.hideOut, note: str(r.note, 300), catPhotos: (Array.isArray(r.catPhotos) ? r.catPhotos : []).map((x: any) => ({ cat: str(x?.cat, 80), url: str(x?.url, 400) })).filter((x: any) => x.cat && /^https:\/\//.test(x.url)).slice(0, 300), logo: /^https:\/\//.test(String(r.logo || "")) ? str(r.logo, 400) : "",
+    showStock: ["label", "count", "hide"].includes(r.showStock) ? r.showStock : "label", hideOut: !!r.hideOut, note: str(r.note, 300), catPhotos: (Array.isArray(r.catPhotos) ? r.catPhotos : []).map((x: any) => ({ cat: str(x?.cat, 80), url: str(x?.url, 400) })).filter((x: any) => x.cat && isOurPhoto(x.url)).slice(0, 300), logo: isOurPhoto(String(r.logo || "")) ? str(r.logo, 400) : "",
   };
 }
 

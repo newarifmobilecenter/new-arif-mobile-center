@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { put, del } from "@vercel/blob";
+import { savePhoto, removePhoto } from "@/lib/blobStore";
 import { db } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth";
 import { catKey, loadStoreCfg } from "@/lib/storeServer";
@@ -28,16 +28,16 @@ export async function POST(req: NextRequest) {
   if (!cat || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 600_000) return NextResponse.json({ error: "Photo theek nahi ya bohat bari hai." }, { status: 400 });
   const d = await db(), cfg = await loadStoreCfg(d), old = cfg.catPhotos.find((x) => catKey(x.cat) === catKey(cat));
   try {
-    const r = await put(`shop/cat-${Date.now()}.jpg`, Buffer.from(data.split(",")[1], "base64"), { access: "public", contentType: "image/jpeg", addRandomSuffix: true });
-    const next = [...cfg.catPhotos.filter((x) => catKey(x.cat) !== catKey(cat)), { cat, url: r.url }];
+    const url = await savePhoto("shop/cat-x.jpg", Buffer.from(data.split(",")[1], "base64"), "image/jpeg");
+    const next = [...cfg.catPhotos.filter((x) => catKey(x.cat) !== catKey(cat)), { cat, url }];
     await d.collection("settings").updateOne({}, { $set: { "store.catPhotos": next } }, { upsert: true });
-    if (old) await del(old.url).catch(() => {});
-    return NextResponse.json({ ok: true, url: r.url });
+    if (old) await removePhoto(old.url);
+    return NextResponse.json({ ok: true, url });
   } catch (e: any) { return NextResponse.json({ error: "Photo upload nahi hui: " + String(e?.message || "").slice(0, 120) }, { status: 502 }); }
 }
 export async function DELETE(req: NextRequest) {
   if (!(await getSession())) return NextResponse.json({ error: "Login required." }, { status: 401 });
   const cat = String(req.nextUrl.searchParams.get("cat") || ""), d = await db(), cfg = await loadStoreCfg(d), old = cfg.catPhotos.find((x) => catKey(x.cat) === catKey(cat));
-  if (old) { await d.collection("settings").updateOne({}, { $set: { "store.catPhotos": cfg.catPhotos.filter((x) => x !== old) } }); if (process.env.BLOB_READ_WRITE_TOKEN) await del(old.url).catch(() => {}); }
+  if (old) { await d.collection("settings").updateOne({}, { $set: { "store.catPhotos": cfg.catPhotos.filter((x) => x !== old) } }); if (process.env.BLOB_READ_WRITE_TOKEN) await removePhoto(old.url); }
   return NextResponse.json({ ok: true });
 }
