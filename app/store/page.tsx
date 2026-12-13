@@ -1,5 +1,6 @@
 "use client";
 // Customer online catalog: sirf username/password wale saved customers (login ke baghair kuch nahi dikhta).
+import StoreLogin from "./StoreLogin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Item = { id: string; name: string; category: string; brand: string; price: number; stock: number; img: string };
@@ -69,17 +70,7 @@ export default function StorePage() {
   async function logout() { await fetch("/api/store/logout", { method: "POST" }); setCart({}); setItems([]); setData(null); setNeedLogin(true); }
 
   if (info?.closed || data?.closed) return <div className="st"><style>{CSS}</style><div className="stClosed"><h1>{info?.title || data?.shop.title}</h1><p>Shop ka online catalog abhi band hai. Hum se WhatsApp par rabta karein.</p></div></div>;
-  if (needLogin) return <div className="st"><style>{CSS}</style><div className="stLogin"><div className="stLbox">
-    <Logo url={info?.logo} big /><h1>{info?.title || "Online Shop"}</h1><p className="muted">{info?.tagline}</p>
-    <h2>🔒 Customer Login</h2>
-    <input placeholder="Username / Email" autoCapitalize="none" autoCorrect="off" value={lu} onChange={(e) => setLu(e.target.value)} />
-    <input placeholder="Password" type="password" value={lp} onChange={(e) => setLp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void login()} />
-    {lerr && <div className="stErr">{lerr}</div>}
-    <button className="stSend" disabled={lbusy || !lu || !lp} onClick={() => void login()}>{lbusy ? "Check ho raha hai…" : "Login"}</button>
-    <p className="muted c">Username aur password dukan se hasil karein.</p>
-    {info?.whatsapp && <a className="stWa big" href={`https://wa.me/${info.whatsapp}?text=${encodeURIComponent("Assalam o Alaikum, mujhe online shop ka username/password chahiye.")}`} target="_blank" rel="noreferrer">💬 Dukan se WhatsApp par mangwayein</a>}
-  </div></div></div>;
-
+  if (needLogin) return <StoreLogin info={info} user={lu} pass={lp} err={lerr} busy={lbusy} setUser={setLu} setPass={setLp} onLogin={() => void login()} />;
   return <div className="st"><style>{CSS}</style>
     <header className="stHead">
       <div className="stTop"><Logo url={data?.shop.logo} /><div style={{ flex: 1 }}><h1>{data?.shop.title || "Online Shop"}</h1><p>{data?.shop.tagline}</p></div>
