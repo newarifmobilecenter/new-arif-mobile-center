@@ -25,12 +25,12 @@ export async function POST(req: NextRequest) {
     const reason = String(b.reason || "Customer Return").trim().slice(0, 200) || "Customer Return";
     const rows = Array.isArray(b.items) ? b.items : [];
     if (!rows.length) return fail("Kam az kam aik item add karein.");
-    const want = new Map<string, { qty: number; rate: number }[]>();
+    const want = new Map<string, { qty: number; rate: number; inv: string }[]>();
     for (const it of rows) {
       const pid = String(it.productId || "");
       const qty = Number(it.qty), rate = Number(it.rate);
       if (!ObjectId.isValid(pid) || !Number.isInteger(qty) || qty <= 0 || !Number.isFinite(rate) || rate < 0) return fail("Har item ki Qty (poora number) aur Rate sahi honi chahiye.");
-      want.set(pid, [...(want.get(pid) || []), { qty, rate }]);
+      want.set(pid, [...(want.get(pid) || []), { qty, rate, inv: String(it.invoiceNo || "").trim().slice(0, 40) }]);
     }
 
     const d = await db();
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     for (const [pid, list] of want) {
       const p: any = await d.collection("products").findOne({ _id: new ObjectId(pid) }, { projection: { name: 1 } });
       if (!p) return fail("Product nahi mila.", 404);
-      for (const x of list) lines.push({ productId: pid, productName: String(p.name || ""), qty: x.qty, rate: x.rate, amount: r2(x.qty * x.rate) });
+      for (const x of list) lines.push({ productId: pid, productName: String(p.name || ""), soldInvoice: x.inv, qty: x.qty, rate: x.rate, amount: r2(x.qty * x.rate) });
     }
     const total = r2(lines.reduce((a, x) => a + x.amount, 0));
 
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
         for (const ln of lines) {
           await d.collection("returns").insertOne({
             type: "SALE_RETURN", returnNo, saleId: null, invoiceNo: allocations.map((a) => a.invoiceNo).join(", ") || "-", customerId: customerId || null, customerName: customer?.name || "CASH",
-            productId: ln.productId, productName: ln.productName, qty: ln.qty, rate: ln.rate, amount: ln.amount,
+            productId: ln.productId, productName: ln.productName, soldInvoice: ln.soldInvoice || "", qty: ln.qty, rate: ln.rate, amount: ln.amount,
             refundAmount: first ? refund : 0, unpaidReduction: first ? adjusted : 0, allocations: first ? allocations : [], mode, account, reason, user: user.u, createdAt: now,
           }, { session: s });
           first = false;
