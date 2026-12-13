@@ -37,6 +37,7 @@ const allCategories = [
     ["Product List","Products, SKU aur prices manage karein","/admin?tab=list"],
     ["Stock Dashboard","Current stock aur stock value dekhein","/stock"],
     ["Stock Report","Maujooda stock dekhein","/stock"],
+    ["Damage / Missing","Toota ya gum item stock se kam karein, nuksan dekhein","/stock/damage"],
   ]},
   { id:"voucher", title:"Voucher", icon:"🧾", items:[
     ["Customer se Wasooli","Saved customer ka baqi wasool karein (print ke saath)","/vouchers?tab=due"],

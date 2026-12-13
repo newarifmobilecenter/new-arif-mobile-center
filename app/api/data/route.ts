@@ -4,11 +4,11 @@ import { ObjectId } from "mongodb";
 import { getSession, hasRole, can } from "@/lib/auth";
 import { clearOrdersForPurchase } from "@/lib/orderBookServer";
 
-const allowed = ["products","productOptions","customers","sales","purchases","transactions","expenses","salaries","stockMovements","suppliers","invoices","warranties","settings","backupLogs","quotations","employees","auditLogs","returns","walkingCustomers","vouchers"];
+const allowed = ["damages","products","productOptions","customers","sales","purchases","transactions","expenses","salaries","stockMovements","suppliers","invoices","warranties","settings","backupLogs","quotations","employees","auditLogs","returns","walkingCustomers","vouchers"];
 const oid = (id:string) => ObjectId.isValid(id) ? new ObjectId(id) : null;
 const adminOnly = new Set(["settings","employees","auditLogs","backupLogs","salaries"]);
 // Money/stock records are only ever changed by their own APIs; direct PATCH is admin-only.
-const patchAdminOnly = new Set(["sales","purchases","transactions","returns","stockMovements","expenses","invoices"]);
+const patchAdminOnly = new Set(["damages","sales","purchases","transactions","returns","stockMovements","expenses","invoices"]);
 // Staff ke liye collection-wise likhne ki ijazat (Admin ko sab kuch).
 function writeBlocked(session: any, c: string, method: "POST" | "PATCH") {
   if (hasRole(session, "ADMIN")) return false;

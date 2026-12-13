@@ -39,14 +39,14 @@ export default function Reports() {
   const [cust, setCust] = useState("");
   const [deadDays, setDeadDays] = useState("30");
   const [sort, setSort] = useState<{ k: string; dir: 1 | -1 } | null>(null);
-  const [data, setData] = useState<any>({ sales: [], purchases: [], expenses: [], tx: [], returns: [], products: [], customers: [], moves: [] });
+  const [data, setData] = useState<any>({ sales: [], purchases: [], expenses: [], tx: [], returns: [], products: [], customers: [], moves: [], damages: [] });
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
     setLoading(true);
-    const names = ["sales", "purchases", "expenses", "transactions", "returns", "products", "customers", "stockMovements"];
+    const names = ["sales", "purchases", "expenses", "transactions", "returns", "products", "customers", "stockMovements", "damages"];
     const r = await Promise.all(names.map((c) => fetch(`/api/data?collection=${c}&limit=5000`).then(arr).catch(() => [])));
-    setData({ sales: r[0], purchases: r[1], expenses: r[2], tx: r[3], returns: r[4], products: r[5], customers: r[6], moves: r[7] });
+    setData({ sales: r[0], purchases: r[1], expenses: r[2], tx: r[3], returns: r[4], products: r[5], customers: r[6], moves: r[7], damages: Array.isArray(r[8]) ? r[8] : [] });
     setLoading(false);
   };
   useEffect(() => { void load(); }, []);
@@ -88,7 +88,9 @@ export default function Reports() {
     const costTotal = lines.reduce((a, l) => a + l.cost, 0);
     const gross = lines.reduce((a, l) => a + l.profit, 0) - retLoss;
     const salaryPaid = tx.filter((x: any) => x.voucherType === "SALARY" && x.type === "OUT").reduce((a: number, x: any) => a + n(x.amount), 0);
-    const expTotal = expenses.reduce((a: number, x: any) => a + n(x.amount), 0) + salaryPaid;
+    const damages = (data.damages || []).filter((x: any) => x.status === "ACTIVE" && inR(x));
+    const damageLoss = damages.reduce((a: number, x: any) => a + n(x.loss), 0);
+    const expTotal = expenses.reduce((a: number, x: any) => a + n(x.amount), 0) + salaryPaid + damageLoss;
     const lastSold = new Map<string, string>();
     for (const s of data.sales) for (const i of s.items || []) { const id = t(i.productId); const d = localDay(s.createdAt); if (id && d > (lastSold.get(id) || "")) lastSold.set(id, d); }
     return { costs, prodById, custName, sales, lines, invoices, returns, retLoss, purchases, expenses, tx, saleTotal, costTotal, gross, expTotal, net: gross - expTotal, lastSold,
@@ -186,7 +188,7 @@ export default function Reports() {
             {card("Cost of Sold", `Rs. ${money(m.costTotal)}`, styles.warn)}
             {card("Gross Profit", `Rs. ${money(m.gross)}`, tone(m.gross))}
             {card("Margin", m.saleTotal ? `${Math.round((m.gross / m.saleTotal) * 100)}%` : "-", tone(m.gross))}
-            {card("Expenses + Salary", `Rs. ${money(m.expTotal)}`, styles.neg)}
+            {card("Expenses + Salary + Damage/Missing", `Rs. ${money(m.expTotal)}`, styles.neg)}
             {card("Net Profit / Loss", `Rs. ${money(m.net)}`, tone(m.net))}
             {card("Sale Returns", `Rs. ${money(m.returnTotal)}`, styles.warn)}
             {card("Purchases", `Rs. ${money(m.purchaseTotal)}`)}

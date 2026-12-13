@@ -160,7 +160,7 @@ export default function SaleReturns() {
   const recent = [...returns].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 30);
 
   return <main className={styles.page}><div className={styles.win}>
-    <header className={styles.top}><Link href="/">← Dashboard</Link><h1>↩ Sale Return</h1><nav><Link href="/pos">New Sale</Link><Link href="/sales">Sales History</Link><Link href="/purchases/returns">Purchase Return</Link><Link href="/damage">Damage / Missing</Link></nav></header>
+    <header className={styles.top}><Link href="/">← Dashboard</Link><h1>↩ Sale Return</h1><nav><Link href="/pos">New Sale</Link><Link href="/sales">Sales History</Link><Link href="/purchases/returns">Purchase Return</Link><Link href="/stock/damage">Damage / Missing</Link></nav></header>
 
     <section className={styles.sec}>
       <div className={styles.secHead}><i>1</i>Customer aur rate</div>

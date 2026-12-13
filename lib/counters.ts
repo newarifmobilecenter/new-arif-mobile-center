@@ -12,6 +12,7 @@ export const NUMBER_KINDS = {
   voucher: "V",
   walking: "WC",
   shopOrder: "SO",
+  damage: "DM",
 } as const;
 export type NumberKind = keyof typeof NUMBER_KINDS;
 
