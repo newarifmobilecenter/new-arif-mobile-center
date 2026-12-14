@@ -409,30 +409,30 @@ export default function POS() {
     setTimeout(() => barcodeRef.current?.focus(), 50);
   }
 
+  function makeHeld(): HeldBill {
+    return { id: `${Date.now()}`, invoiceNo, createdAt: new Date().toISOString(), customerId: customer, customerName: selectedCustomer?.name || "CASH SALES", items, cashRef };
+  }
   function holdBill() {
     if (!items.length) return alert("Hold karne ke liye item add karein.");
-    const bill: HeldBill = {
-      id: `${Date.now()}`,
-      invoiceNo,
-      createdAt: new Date().toISOString(),
-      customerId: customer,
-      customerName: selectedCustomer?.name || "CASH SALES",
-      items,
-      cashRef,
-    };
-    const next = [bill, ...heldBills];
+    const next = [makeHeld(), ...heldBills];
     setHeldBills(next);
     localStorage.setItem("new-arif-held-bills", JSON.stringify(next));
     resetSale();
     setShowHeld(true);
   }
 
+  // Held bill dobara kholne par uski purani invoice nahi, nayi (fresh) invoice number milta hai (purana number ab kisi aur sale ka ho sakta hai).
   function resumeBill(bill: HeldBill) {
-    setInvoiceNo(bill.invoiceNo);
+    const busy = items.length > 0;
+    if (busy && !window.confirm("Abhi wali bill mein items hain. Unhein bhi Hold mein daal kar ye held bill kholein?")) return;
+    const next = [...(busy ? [makeHeld()] : []), ...heldBills.filter((x) => x.id !== bill.id)];
+    setEditId("");
+    setInvoiceNo("");
+    void fetchNextInvoice().then(setInvoiceNo);
     setCustomer(bill.customerId || "");
     setCashRef(bill.cashRef || "");
     setItems(bill.items || []);
-    const next = heldBills.filter((x) => x.id !== bill.id);
+    setDate(new Date().toISOString().slice(0, 10));
     setHeldBills(next);
     localStorage.setItem("new-arif-held-bills", JSON.stringify(next));
     setShowHeld(false);
@@ -750,7 +750,7 @@ export default function POS() {
             <b>Held Bills</b>
             {heldBills.length === 0 ? <span>No held bills</span> : heldBills.map((bill) => (
               <div key={bill.id} className={styles.heldRow}>
-                <span>{bill.invoiceNo} — {bill.customerName} — {bill.items.length} item(s)</span>
+                <span>Hold {new Date(bill.createdAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} — {bill.customerName} — {bill.items.length} item(s)</span>
                 <button onClick={() => resumeBill(bill)}>Resume</button>
                 <button onClick={() => { const n = heldBills.filter((x) => x.id !== bill.id); setHeldBills(n); localStorage.setItem("new-arif-held-bills", JSON.stringify(n)); }}>Delete</button>
               </div>
