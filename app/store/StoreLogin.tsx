@@ -84,6 +84,7 @@ const CSS = `
 @keyframes saReveal{0%{opacity:0;transform:translateY(-26px) scale(.86);filter:blur(10px);letter-spacing:.35em}45%{opacity:1;filter:blur(1px)}70%{transform:translateY(3px) scale(1.04);filter:blur(0);letter-spacing:.02em}100%{opacity:1;transform:none;filter:none;letter-spacing:0}}
 @keyframes saRule{0%{transform:scaleX(0);opacity:0}60%{opacity:1}100%{transform:scaleX(1);opacity:.9}}
 @keyframes saShimmer{0%{background-position:130% 0}100%{background-position:-30% 0}}
+input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px #0a1b30 inset!important;-webkit-text-fill-color:#fff!important;caret-color:#fff;font-size:15px!important;transition:background-color 9999s}
 .saLogo{width:64px;height:64px;object-fit:contain;border-radius:14px;background:#fff;padding:4px;margin-bottom:6px}
 .saWa{display:block;margin-top:12px;text-align:center;padding:10px;border-radius:10px;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.5);color:#86efac;text-decoration:none;font-weight:700;font-size:13px}
 .saCart{animation:saCartBob 2.4s 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
