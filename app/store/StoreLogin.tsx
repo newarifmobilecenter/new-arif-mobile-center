@@ -1,114 +1,95 @@
 "use client";
 import { useEffect, useState } from "react";
+import styles from "../login/login.module.css";
 
 type Info = { logo?: string; title: string; tagline: string; whatsapp: string } | null;
 type Props = { info: Info; user: string; pass: string; err: string; busy: boolean; setUser: (v: string) => void; setPass: (v: string) => void; onLogin: () => void };
-const WORDS = ["Original LCD & Displays", "Batteries & Chargers", "Mobile Parts & Accessories", "Wholesale & Retail Rates", "Live Stock & Rates"];
+const HELPLINE = "03290882200";
 
-function Floaty({ x, y, d, s, children }: { x: string; y: string; d: number; s: number; children: React.ReactNode }) {
-  return <div className="slF" style={{ left: x, top: y, animationDelay: `${d}s`, width: s, height: s }}>{children}</div>;
-}
-
+// POS wale login ka bhai: wohi lamp + phone, lekin store ke liye alag rang/likhai, upar Arabic (animation) aur neeche helpline.
 export default function StoreLogin({ info, user, pass, err, busy, setUser, setPass, onLogin }: Props) {
-  const [time, setTime] = useState(""); const [w, setW] = useState(0); const [shake, setShake] = useState(0); const [show, setShow] = useState(false);
-  useEffect(() => { const t = () => setTime(new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", hour12: false })); t(); const i = setInterval(t, 20000); return () => clearInterval(i); }, []);
-  useEffect(() => { const i = setInterval(() => setW((x) => (x + 1) % WORDS.length), 2400); return () => clearInterval(i); }, []);
-  useEffect(() => { if (err) setShake((x) => x + 1); }, [err]);
-  const wa = info?.whatsapp;
-  return <div className="sl">
-    <style>{CSS}</style>
-    <div className="slAurora a1" /><div className="slAurora a2" /><div className="slAurora a3" /><div className="slGrid" />
-    <Floaty x="6%" y="14%" d={0} s={54}><svg viewBox="0 0 48 48"><rect x="6" y="14" width="32" height="20" rx="4" fill="none" stroke="currentColor" strokeWidth="3" /><rect x="38" y="20" width="5" height="8" rx="1.5" fill="currentColor" /><rect x="10" y="18" width="14" height="12" rx="2" fill="currentColor" opacity=".7" /></svg></Floaty>
-    <Floaty x="86%" y="20%" d={1.2} s={50}><svg viewBox="0 0 48 48"><rect x="10" y="10" width="28" height="28" rx="5" fill="none" stroke="currentColor" strokeWidth="3" /><rect x="18" y="18" width="12" height="12" rx="2" fill="currentColor" opacity=".7" /><path d="M16 4v6M24 4v6M32 4v6M16 38v6M24 38v6M32 38v6M4 16h6M4 24h6M4 32h6M38 16h6M38 24h6M38 32h6" stroke="currentColor" strokeWidth="2.5" /></svg></Floaty>
-    <Floaty x="10%" y="72%" d={2.1} s={48}><svg viewBox="0 0 48 48"><path d="M17 5v10M31 5v10M12 15h24v8a12 12 0 0 1-24 0zM24 35v9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg></Floaty>
-    <Floaty x="84%" y="70%" d={0.7} s={56}><svg viewBox="0 0 48 48"><rect x="13" y="4" width="22" height="40" rx="5" fill="none" stroke="currentColor" strokeWidth="3" /><rect x="17" y="9" width="14" height="24" rx="1.5" fill="currentColor" opacity=".55" /><circle cx="24" cy="38.5" r="2" fill="currentColor" /></svg></Floaty>
-    <Floaty x="48%" y="6%" d={1.7} s={40}><svg viewBox="0 0 48 48"><path d="M27 4 12 27h10l-3 17 17-25H26z" fill="currentColor" opacity=".8" /></svg></Floaty>
-
-    <div className="slWrap">
-      <div className="slText">
-        <div className="slBrand">{info?.logo ? <img src={info.logo} alt="logo" /> : <div className="slBadge"><b>AML</b><span>STORE</span></div>}</div>
-        <h1>{info?.title || "AML STORE"}</h1>
-        <p className="slTag">{info?.tagline || "Mobile parts, accessories & repairing"}</p>
-        <div className="slWords" aria-live="polite"><span key={w}>{WORDS[w]}</span></div>
-        <ul className="slPts"><li>📲 Apne rates aur stock ek nazar mein</li><li>🛒 Order seedha dukan tak</li><li>🔒 Sirf registered customers ke liye</li></ul>
+  const [show, setShow] = useState(false); const [lit, setLit] = useState(true); const [focus, setFocus] = useState("");
+  const [theme, setTheme] = useState<"green" | "blue">("blue");
+  useEffect(() => { try { const t = localStorage.getItem("na-store-login-theme"); if (t === "blue" || t === "green") setTheme(t); } catch {} }, []);
+  const pickTheme = (t: "green" | "blue") => { setTheme(t); try { localStorage.setItem("na-store-login-theme", t); } catch {} };
+  const cls = [styles.wall, lit ? "" : styles.off, err ? styles.err : "", busy ? styles.spin : "", focus === "pass" && !show ? styles.shy : ""].filter(Boolean).join(" ");
+  const d = (s: string) => ({ "--d": s } as any);
+  const title = info?.title || "AML STORE";
+  return (
+    <main className={cls} data-theme={theme} style={{ position: "fixed", inset: 0, overflow: "auto", zIndex: 50 }}>
+      <style>{CSS}</style>
+      <div className={styles.themes} role="group" aria-label="Theme">
+        <button type="button" className={`${styles.dot} ${styles.dG}`} aria-pressed={theme === "green"} aria-label="Green theme" onClick={() => pickTheme("green")} />
+        <button type="button" className={`${styles.dot} ${styles.dB}`} aria-pressed={theme === "blue"} aria-label="Blue theme" onClick={() => pickTheme("blue")} />
       </div>
 
-      <div className="slPhoneWrap">
-        <div className="slGlow" />
-        <div className="slPhone">
-          <i className="slBtn b1" /><i className="slBtn b2" /><i className="slBtn b3" />
-          <div className="slScreen">
-            <div className="slShine" />
-            <div className="slStatus"><span>{time}</span><span className="slCam" /><span className="slIcons"><span className="slSig"><i /><i /><i /><i /></span><span className="slBat"><i /></span></span></div>
-            <div className="slBody">
-              <div className="slHello">🔒 Customer Login</div>
-              <p className="slSub">Dukan se mile username aur password se andar aayein</p>
-              <div key={shake} className={`slForm ${err ? "slShake" : ""}`}>
-                <label><span>👤</span><input placeholder="Username / Email" autoCapitalize="none" autoCorrect="off" autoComplete="username" value={user} onChange={(e) => setUser(e.target.value)} /></label>
-                <label><span>🔑</span><input placeholder="Password" type={show ? "text" : "password"} autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLogin()} /><button type="button" className="slEye" onClick={() => setShow((s) => !s)} aria-label="Password dikhayein">{show ? "🙈" : "👁"}</button></label>
-              </div>
-              {err && <div className="slErr">{err}</div>}
-              <button type="button" className="slGo" disabled={busy || !user || !pass} onClick={onLogin}><span>{busy ? "Check ho raha hai…" : "Login karein"}</span><i /></button>
-              {wa && <a className="slWa" href={`https://wa.me/${wa}?text=${encodeURIComponent("Assalam o Alaikum, mujhe online shop ka username/password chahiye.")}`} target="_blank" rel="noreferrer">💬 Username/password dukan se mangwayein</a>}
-            </div>
-            <div className="slHome" />
-          </div>
+      <div className="saStage">
+        <div className="saAr" dir="rtl" lang="ar">
+          <div className="saL1"><span>بِسْمِ اللّٰهِ الرَّحْمَٰنِ الرَّحِيمِ</span></div>
+          <i className="saRule" />
+          <div className="saL2"><span>إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ</span></div>
         </div>
+
+        <div className={styles.card}>
+          <div className={styles.scene}>
+            <svg className={styles.lamp} viewBox="0 0 90 60" aria-hidden="true"><line x1="45" y1="0" x2="45" y2="14" stroke="#9aa7a1" strokeWidth="2" /><path d="M10 52 L30 14 H60 L80 52 Z" fill="#1d2b27" stroke="#9aa7a1" strokeWidth="2" /><ellipse cx="45" cy="52" rx="35" ry="6" fill={lit ? "var(--a)" : "#33413c"} style={{ filter: lit ? "drop-shadow(0 0 10px var(--a))" : "none", transition: "fill .3s" }} /></svg>
+            <button type="button" className={styles.cordBtn} onClick={() => setLit((v) => !v)} aria-label={lit ? "Light band karein" : "Light on karein"}><span /><i /></button>
+            <div className={styles.cone} /><div className={styles.glowFloor} />
+            <div className={styles.mascot} aria-hidden="true">
+              <svg viewBox="0 0 150 250" className={styles.mascotSvg}>
+                <rect x="22" y="4" width="106" height="226" rx="22" fill="#12201c" stroke="var(--a)" strokeWidth="3" />
+                <rect x="32" y="22" width="86" height="188" rx="12" fill="#06100d" />
+                <rect x="58" y="10" width="34" height="5" rx="2.5" fill="#2c4a42" />
+                <text x="75" y="48" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--a)" fontFamily="Arial,sans-serif" letterSpacing="1.5">AML STORE</text>
+                <g fill="var(--a)"><ellipse className={styles.eye} cx="55" cy="95" rx="9" ry="12" /><ellipse className={styles.eye} cx="95" cy="95" rx="9" ry="12" /></g>
+                <path d={err ? "M56 145 Q75 131 94 145" : "M54 133 Q75 157 96 133"} stroke="var(--a)" strokeWidth="5" fill="none" strokeLinecap="round" />
+                <g className="saCart" fill="none" stroke="var(--a)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M50 176h8l6 20h30l6-15H61" /><circle cx="68" cy="203" r="3" fill="var(--a)" /><circle cx="92" cy="203" r="3" fill="var(--a)" /></g>
+                <rect x="12" y="90" width="6" height="32" rx="3" fill="var(--a2)" /><rect x="132" y="70" width="6" height="52" rx="3" fill="var(--a2)" />
+              </svg>
+            </div>
+          </div>
+
+          <form className={styles.form} onSubmit={(e) => { e.preventDefault(); onLogin(); }}>
+            {info?.logo && <img className={`${styles.rise} saLogo`} style={d("1.9s")} src={info.logo} alt="logo" />}
+            <h1 className={styles.rise} style={d("1.9s")}>Welcome to <b>{title}</b></h1>
+            <p className={`${styles.sub} ${styles.rise}`} style={d("2.05s")}>{info?.tagline || "Login karke apne rates dekhein aur order karein"}</p>
+            <label className={styles.rise} style={d("2.2s")} htmlFor="st-user">Username / Email</label>
+            <div className={`${styles.field} ${styles.rise}`} style={d("2.3s")}><span className={styles.ico}>👤</span>
+              <input id="st-user" value={user} onChange={(e) => setUser(e.target.value)} onFocus={() => setFocus("user")} autoCapitalize="none" autoCorrect="off" autoComplete="username" placeholder="Username / Email" required /></div>
+            <label className={styles.rise} style={d("2.45s")} htmlFor="st-pass">Password</label>
+            <div className={`${styles.field} ${styles.rise}`} style={d("2.55s")}><span className={styles.ico}>🔒</span>
+              <input id="st-pass" type={show ? "text" : "password"} value={pass} onChange={(e) => setPass(e.target.value)} onFocus={() => setFocus("pass")} onBlur={() => setFocus("")} autoComplete="current-password" placeholder="Password" required />
+              <button type="button" className={styles.eyeBtn} onClick={() => setShow((v) => !v)}>{show ? "HIDE" : "SHOW"}</button></div>
+            {err && <p className={styles.error} role="alert">{err}</p>}
+            <button className={`${styles.btn} ${styles.rise}`} style={d("2.7s")} disabled={busy || !user || !pass}>{busy ? "CHECKING..." : "ENTER STORE 🛒"}</button>
+            {info?.whatsapp && <a className={`saWa ${styles.rise}`} style={d("2.85s")} href={`https://wa.me/${info.whatsapp}?text=${encodeURIComponent("Assalam o Alaikum, mujhe online shop ka username/password chahiye.")}`} target="_blank" rel="noreferrer">💬 Username / password dukan se mangwayein</a>}
+            <p className={`${styles.foot} ${styles.rise}`} style={d("3s")}>Registered customers only • Wholesale & Retail rates</p>
+          </form>
+        </div>
+        <div className="saHelp"><span>Helpline: {HELPLINE}</span></div>
       </div>
-    </div>
-  </div>;
+    </main>
+  );
 }
 
 const CSS = `
 .helplineMark{display:none!important}
-.sl{position:fixed;inset:0;overflow:auto;background:radial-gradient(120% 90% at 20% 0%,#16306b 0%,#0a1633 45%,#050a1a 100%);color:#e8f1ff;font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif;z-index:50;-webkit-font-smoothing:antialiased}
-.sl *{box-sizing:border-box}.sl h1,.sl p{margin:0}
-.slAurora{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none;animation:slDrift 14s ease-in-out infinite alternate}
-.a1{width:420px;height:420px;background:#2563eb;left:-120px;top:-100px}.a2{width:380px;height:380px;background:#06b6d4;right:-120px;top:25%;animation-delay:-4s;opacity:.4}.a3{width:360px;height:360px;background:#7c3aed;left:30%;bottom:-160px;animation-delay:-8s;opacity:.4}
-.slGrid{position:absolute;inset:0;background-image:linear-gradient(rgba(120,170,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.07) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(70% 70% at 50% 40%,#000,transparent);pointer-events:none}
-.slF{position:absolute;color:rgba(125,190,255,.42);animation:slFloat 7s ease-in-out infinite;pointer-events:none}.slF svg{width:100%;height:100%;filter:drop-shadow(0 0 10px rgba(80,160,255,.5))}
-.slWrap{position:relative;min-height:100%;max-width:1060px;margin:0 auto;padding:28px 18px;display:flex;align-items:center;justify-content:center;gap:48px;flex-wrap:wrap}
-.slText{flex:1 1 340px;max-width:480px;display:grid;gap:12px;animation:slUp .8s ease both}
-.slBrand img{width:84px;height:84px;object-fit:contain;border-radius:20px;background:#fff;padding:6px}
-.slBadge{width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,#38bdf8,#2563eb 60%,#1e3a8a);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 8px 30px rgba(37,99,235,.55),inset 0 0 0 2px rgba(255,255,255,.6);animation:slPulse 3.2s ease-in-out infinite}
-.slBadge b{font-size:30px;font-weight:900;color:#fff;letter-spacing:.5px}.slBadge span{font-size:11px;font-weight:800;letter-spacing:3px;color:#dbeafe;margin-top:4px}
-.slText h1{font-size:clamp(28px,5vw,44px);font-weight:900;line-height:1.05;background:linear-gradient(90deg,#fff,#93c5fd 60%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
-.slTag{color:#a9c1ea;font-size:15px}
-.slWords{height:34px;overflow:hidden}.slWords span{display:inline-block;padding:5px 14px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.45);color:#7dd3fc;font-weight:700;font-size:14px;animation:slWord 2.4s ease both}
-.slPts{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px;color:#c7d8f5;font-size:14px}
-.slPhoneWrap{position:relative;flex:0 0 auto;perspective:1100px;animation:slUp .8s .15s ease both}
-.slGlow{position:absolute;inset:-30px;border-radius:60px;background:radial-gradient(closest-side,rgba(56,189,248,.5),transparent);filter:blur(30px);animation:slPulse 4s ease-in-out infinite}
-.slPhone{position:relative;width:min(330px,88vw);border-radius:46px;padding:11px;background:linear-gradient(145deg,#3b4a6b,#0d1426 40%,#2a3858);box-shadow:0 30px 70px rgba(0,0,0,.65),inset 0 0 0 2px rgba(255,255,255,.18),inset 0 0 14px rgba(0,0,0,.6);animation:slTilt 8s ease-in-out infinite;transform-style:preserve-3d}
-.slBtn{position:absolute;width:4px;background:#2a3858;border-radius:3px}.b1{left:-4px;top:110px;height:44px}.b2{left:-4px;top:166px;height:44px}.b3{right:-4px;top:140px;height:70px}
-.slScreen{position:relative;border-radius:36px;overflow:hidden;min-height:560px;background:linear-gradient(180deg,#0b1f4a 0%,#0a1230 55%,#070b1d 100%);display:flex;flex-direction:column;animation:slBoot 1.4s ease both}
-.slShine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.1) 48%,transparent 60%);transform:translateX(-120%);animation:slSweep 5s 1.5s ease-in-out infinite;pointer-events:none;z-index:3}
-.slStatus{display:flex;align-items:center;justify-content:space-between;padding:12px 22px 4px;font-size:12px;font-weight:700;color:#dbe7ff;position:relative}
-.slCam{position:absolute;left:50%;top:10px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#02050f;box-shadow:inset 0 0 0 2px #1b2a52,0 0 0 2px #0a1230}
-.slIcons{display:flex;gap:7px;align-items:center}.slSig{display:flex;gap:2px;align-items:flex-end;height:12px}.slSig i{width:3px;background:#dbe7ff;border-radius:1px;animation:slBar 1.8s ease-in-out infinite}.slSig i:nth-child(1){height:4px}.slSig i:nth-child(2){height:6px;animation-delay:.15s}.slSig i:nth-child(3){height:9px;animation-delay:.3s}.slSig i:nth-child(4){height:12px;animation-delay:.45s}
-.slBat{width:22px;height:11px;border:1.5px solid #dbe7ff;border-radius:3px;padding:1px;position:relative}.slBat::after{content:"";position:absolute;right:-4px;top:2.5px;width:2px;height:4px;background:#dbe7ff;border-radius:0 1px 1px 0}.slBat i{display:block;height:100%;width:100%;background:#4ade80;border-radius:1px;animation:slCharge 3s ease-in-out infinite}
-.slBody{flex:1;padding:26px 22px 10px;display:grid;align-content:center;gap:12px}
-.slHello{font-size:22px;font-weight:800;color:#fff}.slSub{font-size:12.5px;color:#9db4de;margin-top:-6px}
-.slForm{display:grid;gap:10px}.slForm label{display:flex;align-items:center;gap:8px;padding:0 12px;height:50px;border-radius:14px;background:rgba(255,255,255,.07);border:1.5px solid rgba(147,197,253,.28);transition:.2s}
-.slForm label:focus-within{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.25),0 0 18px rgba(56,189,248,.3);background:rgba(255,255,255,.1)}
-.slForm input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font-size:15px;height:100%}.slForm input::placeholder{color:#7f97c4}.slEye{border:0;background:transparent;font-size:16px;cursor:pointer;padding:4px}
-.slShake{animation:slShake .45s ease}.slErr{background:rgba(239,68,68,.16);border:1px solid rgba(248,113,113,.55);color:#fecaca;padding:8px 11px;border-radius:10px;font-size:13px}
-.slGo{position:relative;overflow:hidden;height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,#22d3ee,#2563eb 55%,#7c3aed);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(37,99,235,.55);animation:slPulseBtn 2.6s ease-in-out infinite}
-.slGo:disabled{opacity:.55;cursor:not-allowed;animation:none}.slGo span{position:relative;z-index:1}.slGo i{position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:slBtnShine 3s 1s ease-in-out infinite}
-.slWa{display:block;text-align:center;padding:11px;border-radius:14px;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.5);color:#86efac;text-decoration:none;font-weight:700;font-size:13px}
-.slHome{width:110px;height:5px;border-radius:3px;background:rgba(255,255,255,.55);margin:10px auto 9px}
-@keyframes slDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,30px) scale(1.15)}}
-@keyframes slFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-22px) rotate(8deg)}}
-@keyframes slPulse{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
-@keyframes slUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-@keyframes slTilt{0%,100%{transform:rotateY(-5deg) rotateX(2deg) translateY(0)}50%{transform:rotateY(5deg) rotateX(-2deg) translateY(-8px)}}
-@keyframes slBoot{0%{filter:brightness(0);transform:scale(.97)}40%{filter:brightness(.4)}100%{filter:brightness(1);transform:none}}
-@keyframes slSweep{0%{transform:translateX(-120%)}35%,100%{transform:translateX(120%)}}
-@keyframes slBar{0%,100%{opacity:1}50%{opacity:.35}}
-@keyframes slCharge{0%,100%{width:55%}50%{width:100%}}
-@keyframes slWord{0%{opacity:0;transform:translateY(14px)}15%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
-@keyframes slShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-@keyframes slPulseBtn{0%,100%{box-shadow:0 8px 24px rgba(37,99,235,.5)}50%{box-shadow:0 8px 34px rgba(34,211,238,.75)}}
-@keyframes slBtnShine{0%{left:-80px}45%,100%{left:130%}}
-@media (max-width:760px){.slWrap{gap:22px;padding:18px 12px}.slText{text-align:center;justify-items:center}.slPts{display:none}.slScreen{min-height:520px}}
-@media (prefers-reduced-motion:reduce){.sl *,.sl *::before{animation:none!important}}
+.saStage{position:relative;z-index:1;width:100%;display:grid;justify-items:center;gap:14px;padding:6px 0}
+.saAr{text-align:center;display:grid;justify-items:center;gap:6px;font-family:"Amiri","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif;color:#f4d98a}
+.saAr span{display:inline-block;text-shadow:0 0 14px rgba(var(--glow),.55)}
+.saL1{font-size:clamp(26px,5vw,38px);line-height:1.5;opacity:0;animation:saReveal 1.3s .1s cubic-bezier(.2,.8,.2,1) forwards}
+.saL2{font-size:clamp(20px,4vw,28px);line-height:1.5;opacity:0;animation:saReveal 1.2s .8s cubic-bezier(.2,.8,.2,1) forwards}
+.saL1 span,.saL2 span{background:linear-gradient(100deg,#f4d98a 0%,#f4d98a 38%,#fff 50%,#f4d98a 62%,#f4d98a 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:saShimmer 1.2s 1.8s ease-in-out both;filter:drop-shadow(0 0 10px rgba(var(--glow),.55))}
+.saRule{display:block;width:min(260px,60vw);height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--a),transparent);transform:scaleX(0);animation:saRule 1s .55s ease-out forwards}
+@keyframes saReveal{0%{opacity:0;transform:translateY(-26px) scale(.86);filter:blur(10px);letter-spacing:.35em}45%{opacity:1;filter:blur(1px)}70%{transform:translateY(3px) scale(1.04);filter:blur(0);letter-spacing:.02em}100%{opacity:1;transform:none;filter:none;letter-spacing:0}}
+@keyframes saRule{0%{transform:scaleX(0);opacity:0}60%{opacity:1}100%{transform:scaleX(1);opacity:.9}}
+@keyframes saShimmer{0%{background-position:130% 0}100%{background-position:-30% 0}}
+.saLogo{width:64px;height:64px;object-fit:contain;border-radius:14px;background:#fff;padding:4px;margin-bottom:6px}
+.saWa{display:block;margin-top:12px;text-align:center;padding:10px;border-radius:10px;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.5);color:#86efac;text-decoration:none;font-weight:700;font-size:13px}
+.saCart{animation:saCartBob 2.4s 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes saCartBob{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+.saHelp{margin-top:2px;opacity:0;animation:saUp .7s 2.2s ease forwards}
+.saHelp span{display:inline-block;padding:7px 20px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(var(--glow),.55);color:#e8f5f0;font-weight:800;letter-spacing:.1em;font-size:14px;box-shadow:0 0 18px rgba(var(--glow),.35)}
+@keyframes saUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.saL1,.saL2,.saRule,.saHelp{animation-duration:.01s!important;animation-delay:0s!important}.saL1 span,.saL2 span{animation:none!important}}
 `;
