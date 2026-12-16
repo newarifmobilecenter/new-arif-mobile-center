@@ -122,7 +122,7 @@ export default function LocalPurchase() {
       return;
     }
     if (cash + adj > total + 0.0001) return setMsg({ t: "Cash + adjust kul bill se zyada hai.", ok: false });
-    if (adj > due + 0.0001) return setMsg({ t: `Is customer ka baqi sirf Rs. ${money(due)} hai.`, ok: false });
+    if (adj > 0 && adj > due + 0.0001) return setMsg({ t: `Is customer ka baqi sirf Rs. ${money(due)} hai.`, ok: false });
     setBusy(true); setMsg(null);
     try {
       const r = await fetch("/api/purchases/local", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId, items: used.map((l) => ({ productId: l.productId, name: l.name, qty: n(l.qty), costPrice: n(l.cost), retail: n(l.retail) })), paid: cash, adjustDue: adj, paymentMethod: account, note }) });
