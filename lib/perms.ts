@@ -36,7 +36,7 @@ const PAGE_RULES: [string, PermKey[] | "*" | "admin"][] = [
   ["/pos", ["sale"]], ["/quotations", ["sale"]], ["/walking-customers", ["sale", "customers"]], ["/invoice/", ["sale", "sale_history"]], ["/invoices", ["sale_history"]],
   ["/sales/returns", ["sale_return"]], ["/sales", ["sale_history"]],
   ["/repairs/new", ["repair_add"]], ["/notebook/new", ["repair_add"]], ["/repairs", ["repair_view", "repair_add", "repair_manage"]], ["/notebook", ["repair_view", "repair_add", "repair_manage"]],
-  ["/customers", ["customers"]], ["/ledger", ["ledger"]], ["/vouchers", ["vouchers"]], ["/reminders", ["repair_view", "customers"]],
+  ["/notifications", "*"], ["/customers", ["customers"]], ["/ledger", ["ledger"]], ["/vouchers", ["vouchers"]], ["/reminders", ["repair_view", "customers"]],
   ["/purchases", ["purchases"]], ["/local-purchase", ["purchases"]], ["/suppliers", ["purchases"]],
   ["/stock", ["products"]], ["/product-cost", ["products"]], ["/barcodes", ["products"]], ["/orders", ["orders"]],
   ["/reports", ["reports"]], ["/daily-summary", ["reports"]], ["/expenses", ["finance"]], ["/accounts", ["finance"]], ["/salaries", ["finance"]],
@@ -50,7 +50,7 @@ export function pageAllowed(s: S, path: string): boolean {
 
 // API rules: [prefix, method ("*" = sab), perms]
 const API_RULES: [string, string, PermKey[] | "*" | "admin"][] = [
-  ["/api/auth/", "*", "*"], ["/api/health", "*", "*"], ["/api/data", "*", "*"], ["/api/search", "*", "*"], ["/api/counters", "*", "*"], ["/api/account", "*", "*"],
+  ["/api/auth/", "*", "*"], ["/api/notifications", "*", "*"], ["/api/health", "*", "*"], ["/api/data", "*", "*"], ["/api/search", "*", "*"], ["/api/counters", "*", "*"], ["/api/account", "*", "*"],
   ["/api/users", "*", "admin"], ["/api/backup", "*", "admin"], ["/api/categories", "*", "admin"],
   ["/api/sales/create", "*", ["sale"]], ["/api/sales/modify", "*", ["sale_modify"]], ["/api/sales/cancel", "*", ["sale_cancel"]],
   ["/api/sales/return", "*", ["sale_return"]], ["/api/sales/return-customer", "*", ["sale_return"]],

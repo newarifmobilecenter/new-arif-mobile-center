@@ -3,6 +3,7 @@
 import { SHOP } from "@/lib/shop";
 import { ALT_ROUTES } from "@/lib/shortcuts";
 import Link from "next/link";
+import NotifBell from "./NotifBell";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -118,6 +119,7 @@ export default function AuthNavigation() {
       <Link className="appAuthBrand" href={session.authenticated ? "/" : "/login"}>{SHOP.nameUpper}</Link>
       <div className="appAuthDua" lang="ar" dir="rtl"><span>بِسْمِ اللّٰهِ الرَّحْمَٰنِ الرَّحِيمِ</span><span>إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ</span></div>
       <div className="appAuthActions">
+        {session.authenticated && <NotifBell />}
         {session.authenticated && session.username && <span className="appAuthUser">{session.username}</span>}
         {session.authenticated
           ? <button className="appAuthButton" type="button" onClick={() => void logout()} disabled={busy}>{busy ? "Signing out..." : "Logout"}</button>

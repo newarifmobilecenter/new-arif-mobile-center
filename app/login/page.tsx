@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [theme, setTheme] = useState<"green" | "blue">("green");
   const [lit, setLit] = useState(true);
   const [focus, setFocus] = useState("");
+  const [ticket, setTicket] = useState(""), [code, setCode] = useState(""), [trust, setTrust] = useState(true);
   useEffect(() => { try { const t = localStorage.getItem("na-login-theme"); if (t === "blue" || t === "green") setTheme(t); } catch {} }, []);
   const pickTheme = (t: "green" | "blue") => { setTheme(t); try { localStorage.setItem("na-login-theme", t); } catch {} };
 
@@ -23,13 +24,15 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const r = await fetch("/api/auth/login", {
+      const r = await fetch(ticket ? "/api/auth/2fa" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(ticket ? { ticket, code, trust } : { username, password }),
       });
       const data = await r.json();
+      if (data.restart) { setTicket(""); setCode(""); }
       if (!r.ok) throw new Error(data.error || "Login failed");
+      if (data.need2fa) { setTicket(data.ticket); setCode(""); return; }
       const requestedNext = new URLSearchParams(window.location.search).get("next") || "/";
       const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
         ? requestedNext
@@ -72,6 +75,7 @@ export default function LoginPage() {
         <form id="login-form" className={styles.form} onSubmit={submit}>
           <h1 className={styles.rise} style={{ "--d": "1.9s" } as any}>Welcome <b>Back.</b></h1>
           <p className={`${styles.sub} ${styles.rise}`} style={{ "--d": "2.05s" } as any}>Pull the cord to illuminate your path</p>
+          {!ticket ? <>
           <label className={styles.rise} style={{ "--d": "2.2s" } as any} htmlFor="lg-user">Username</label>
           <div className={`${styles.field} ${styles.rise}`} style={{ "--d": "2.3s" } as any}><span className={styles.ico}>👤</span>
             <input id="lg-user" value={username} onChange={(e) => setUsername(e.target.value)} onFocus={() => setFocus("user")} autoComplete="username" placeholder="Username" required /></div>
@@ -79,8 +83,15 @@ export default function LoginPage() {
           <div className={`${styles.field} ${styles.rise}`} style={{ "--d": "2.55s" } as any}><span className={styles.ico}>🔒</span>
             <input id="lg-pass" type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} onFocus={() => setFocus("pass")} onBlur={() => setFocus("")} autoComplete="current-password" placeholder="Password" required />
             <button type="button" className={styles.eyeBtn} onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}>{show ? "HIDE" : "SHOW"}</button></div>
+          </> : <>
+            <label htmlFor="lg-code">🛡 Two Step Verification</label>
+            <div className={styles.field}><span className={styles.ico}>🔢</span><input id="lg-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code (ya backup code)" autoFocus required /></div>
+            <p className={styles.sub} style={{ margin: "6px 0" }}>Authenticator app (Google / Microsoft) kholein aur uska 6-digit code likhein.</p>
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}><input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} /> Is device par 30 din yaad rakhein</label>
+            <button type="button" style={{ background: "none", border: 0, color: "inherit", textDecoration: "underline", cursor: "pointer", margin: "6px 0" }} onClick={() => { setTicket(""); setCode(""); setError(""); }}>← Wapas</button>
+          </>}
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <button className={`${styles.btn} ${styles.rise}`} style={{ "--d": "2.7s" } as any} disabled={loading}>{loading ? "SIGNING IN..." : "SIGN IN →"}</button>
+          <button className={`${styles.btn} ${styles.rise}`} style={{ "--d": "2.7s" } as any} disabled={loading}>{loading ? "SIGNING IN..." : ticket ? "VERIFY →" : "SIGN IN →"}</button>
           <p className={`${styles.foot} ${styles.rise}`} style={{ "--d": "2.9s" } as any}>Mobile Repairing POS • Staff login</p>
         </form>
       </div>

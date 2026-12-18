@@ -1,3 +1,4 @@
+import { addNotice } from "@/lib/notify";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/mongodb";
 import { nextNumber } from "@/lib/counters";
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     const note = clean(b.note, 300);
     await d.collection("shopOrders").insertOne({ orderNo, status: "NEW", customerId: String(cust._id), customerName: name, phone, level, items, total, note, source: "LOGIN", createdAt: new Date() });
     hits.set(ip, [...recent, now]);
+    await addNotice(d, { kind: "order", level: "warn", title: `Naya online order ${orderNo}`, body: `${name} · Rs. ${total.toLocaleString("en-US")}`, href: "/shop-orders" });
     const lines = [`*New Order ${orderNo}*`, `${name}${phone ? ` (${phone})` : ""}${level === "1" ? " - Wholesale" : ""}`, "", ...items.map((i, n) => `${n + 1}. ${i.name} x${i.qty} = Rs. ${i.total.toLocaleString("en-US")}`), "", `*Total: Rs. ${total.toLocaleString("en-US")}*`, ...(note ? [`Note: ${note}`] : [])];
     const text = lines.join("\n"), wa = shopWhatsApp(cfg);
     return NextResponse.json({ ok: true, orderNo, total, shop: shopTitle(cfg), waLink: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : "", text });

@@ -17,6 +17,12 @@ function guess(message: string): ToastKind {
   return "info";
 }
 
+let lastErr = "", lastErrAt = 0;
+function reportErr(m: string) { // kharabi Task box mein bhi jaye (same message 2 minute mein sirf ek baar)
+  const t = Date.now(); if (m === lastErr && t - lastErrAt < 120000) return; lastErr = m; lastErrAt = t;
+  try { void fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "error", title: "Error aayi", body: String(m).slice(0, 240), href: window.location.pathname }) }); } catch {}
+}
+
 export default function Toaster() {
   const [list, setList] = useState<Toast[]>([]);
   const seq = useRef(1);
@@ -25,6 +31,7 @@ export default function Toaster() {
     const push = (d: ToastDetail) => {
       const kind = d.kind || guess(d.message);
       const id = seq.current++;
+      if (kind === "danger") reportErr(d.message);
       setList(cur => [...cur.slice(-2), { id, message: d.message, title: d.title || TITLE[kind], kind }]);
       window.setTimeout(() => setList(cur => cur.filter(t => t.id !== id)), LIFE);
     };

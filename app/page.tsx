@@ -106,6 +106,7 @@ const allCategories = [
   ]},
   { id:"more", title:"More", icon:"🧰", items:[
     ["Invoices & Warranty","Invoices aur warranty records","/invoices"],
+    ["Task / Notification Box","Orders, reminders, errors aur kaam ki list","/notifications"],
     ["Finder Tool","Phone tools aur supported parts dhoondein","/tools"],
     ["Salaries","Employees aur salary payments","/salaries"],
     ["Backup & Restore","Business data backup manage karein","/backup"],
