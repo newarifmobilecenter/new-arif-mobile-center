@@ -4,7 +4,7 @@ import StoreLogin from "./StoreLogin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Item = { id: string; name: string; category: string; brand: string; price: number; stock: number; img: string };
-type Cat = { shop: { logo?: string; title: string; tagline: string; whatsapp: string; note: string; showStock: string; phone: string }; customer: { name: string } | null; level: string; cats: string[]; items: Item[]; total: number; page: number; pages: number; closed?: boolean };
+type Cat = { shop: { logo?: string; title: string; tagline: string; whatsapp: string; note: string; showStock: string; phone: string }; customer: { name: string } | null; level: string; cats: string[]; items: Item[]; total: number; page: number; pages: number; closed?: boolean; public?: boolean };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 });
 const CART_KEY = "na-store-cart";
 
@@ -75,6 +75,7 @@ export default function StorePage() {
     <header className="stHead">
       <div className="stTop"><Logo url={data?.shop.logo} /><div style={{ flex: 1 }}><h1>{data?.shop.title || "Online Shop"}</h1><p>{data?.shop.tagline}</p></div>
         {wa && <a className="stWa" href={`https://wa.me/${wa}?text=${encodeURIComponent("Assalam o Alaikum, mujhe rate / availability puchni hai.")}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>}</div>
+      {data?.public && <div className="stHi">🌐 Public retail rates · <button className="stOut" style={{ position: "static", marginTop: 6 }} onClick={() => setNeedLogin(true)}>🔑 Customer login (order / apne rates)</button></div>}
       {data?.customer && <div className="stHi">Assalam o Alaikum, <b>{data.customer.name}</b> {level ? "· Wholesale rates" : "· Aap ke rates"} <button className="stOut" onClick={() => void logout()}>Logout</button></div>}
       {data?.shop.note && <div className="stNote">{data.shop.note}</div>}
       <input className="stSearch" placeholder="🔍 Item search: model ya naam (jaise: tecno spark lcd)" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -89,7 +90,7 @@ export default function StorePage() {
           <div className="stBody"><div className="stCat">{it.category}</div><div className="stName">{it.name}</div>
             <div className="stRow"><b className="stPrice">Rs. {money(it.price)}</b>
               {data?.shop.showStock !== "hide" || out ? <span className={out ? "stBad" : "stOk"}>{out ? "Stock khatam" : data?.shop.showStock === "count" ? `Stock ${it.stock}` : "Available"}</span> : <span className="stOk">Available</span>}</div>
-            {inCart ? <div className="stQty"><button onClick={() => add(it, -1)}>−</button><b>{inCart}</b><button onClick={() => add(it, 1)}>+</button></div> : <button className="stAdd" onClick={() => add(it, 1)}>{out ? "Order par mangwayein" : "➕ Add"}</button>}
+            {data?.public ? (wa ? <a className="stAdd" style={{ textAlign: "center", textDecoration: "none" }} href={`https://wa.me/${wa}?text=${encodeURIComponent("Assalam o Alaikum, mujhe ye item chahiye: " + it.name)}`} target="_blank" rel="noreferrer">💬 WhatsApp par puchein</a> : null) : inCart ? <div className="stQty"><button onClick={() => add(it, -1)}>−</button><b>{inCart}</b><button onClick={() => add(it, 1)}>+</button></div> : <button className="stAdd" onClick={() => add(it, 1)}>{out ? "Order par mangwayein" : "➕ Add"}</button>}
           </div></div>; })}
       </div>
       {!loading && !items.length && !err && <p className="stEmpty">Koi item nahi mila. Search badal kar dekhein ya WhatsApp karein.</p>}

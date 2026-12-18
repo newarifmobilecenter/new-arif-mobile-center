@@ -447,3 +447,16 @@ html[data-theme="light"] .shopBrands .sbSep{background:rgba(0,0,0,0.4)}
 html[data-theme="light"] .ruleCard{background:rgba(239,244,246,0.6);border:1px solid #b4d3e2}
 html[data-theme="light"] .ruleHead button{background:#ffffff;border:1px solid #b4d3e2;color:#0c2031}
 html[data-theme="light"] .ruleCard label{color:#6c869d}
+
+/* Bottom filter bar (Product List / Stock) */
+.bfBar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#0b1222;border-top:1px solid #26304a;box-shadow:0 -6px 20px rgba(0,0,0,.35)}
+.bfBtn{border:1px solid #2c3a5c;background:#14203a;color:#e5edff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bfBtn.on{background:#0e7490;border-color:#22d3ee;color:#fff}
+.bfZero{display:flex;align-items:center;gap:6px;color:#e5edff;font-weight:700;font-size:14px;cursor:pointer}
+.bfZero input{width:18px;height:18px}
+.bfCount{margin-left:auto;color:#94a3b8;font-size:13px;font-weight:700}
+.bfShade{position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.35)}
+.bfSheet{position:fixed;left:8px;right:8px;bottom:64px;z-index:61;max-height:55vh;overflow:auto;display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#0b1222;border:1px solid #26304a;border-radius:14px;box-shadow:0 -8px 30px rgba(0,0,0,.45)}
+.bfChip{border:1px solid #2c3a5c;background:#14203a;color:#e5edff;border-radius:999px;padding:7px 13px;font-weight:700;font-size:14px;cursor:pointer}
+.bfChip.on{background:#0e7490;border-color:#22d3ee;color:#fff}
+.bfChip small{opacity:.7}

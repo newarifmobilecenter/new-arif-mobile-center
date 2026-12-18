@@ -14,8 +14,9 @@ export async function GET(req: NextRequest) {
     if (!cfg.enabled) return NextResponse.json({ closed: true, shop: { title: shopTitle(cfg) } });
     const sp = req.nextUrl.searchParams;
     const cust = await storeCustomer(d, req);
-    if (!cust) return NextResponse.json({ login: true, error: "Login karein." }, { status: 401 });
-    const level = levelOf(cust);
+    const isPublic = !cust && cfg.publicRates;
+    if (!cust && !isPublic) return NextResponse.json({ login: true, error: "Login karein." }, { status: 401 });
+    const level = isPublic ? "0" : levelOf(cust); // public = sirf retail rate
     const q = String(sp.get("q") || "").trim().slice(0, 60), cat = String(sp.get("cat") || "").trim().slice(0, 80);
     const page = Math.max(1, Math.min(500, Number(sp.get("page")) || 1));
     const and: any[] = [{ shopHidden: { $ne: true } }, { $or: [{ price: { $gt: 0 } }, { wholesalePrice: { $gt: 0 } }, { wholesale: { $gt: 0 } }] }];
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
     }).filter((x) => x.price > 0);
     return NextResponse.json({
       shop: { title: shopTitle(cfg), tagline: cfg.tagline, whatsapp: shopWhatsApp(cfg), note: cfg.note, logo: cfg.logo, showStock: cfg.showStock, phone: SHOP.phones[0] || "" },
-      customer: cust ? { name: String(cust.name || "") } : null, level, cats: catCache.v, items, total, page, pages: Math.ceil(total / PAGE),
+      customer: cust ? { name: String(cust.name || "") } : null, public: isPublic, level, cats: catCache.v, items, total, page, pages: Math.ceil(total / PAGE),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (e: any) { return NextResponse.json({ error: "Catalog abhi nahi khul saka. Thori der baad try karein." }, { status: 500 }); }
 }

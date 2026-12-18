@@ -197,3 +197,11 @@ html[data-theme="light"] .costBox small{color:#6c869d}
 html[data-theme="light"] .dlgBack{background:rgba(249,249,249,0.6)}
 html[data-theme="light"] .dlgBox{background:#ffffff;border:1px solid #b4d3e2;color:#0c2031}
 html[data-theme="light"] .dlgBox p{color:#546a7e}
+
+/* Mobile: item search list neeche khule (right side par nazar nahi aati thi) */
+@media screen and (max-width: 899px) {
+  .splitWrap { flex-direction: column; flex: none; }
+  .splitWrap > .tableWrap { flex: none; width: 100%; }
+  .pickerPane { flex: none; width: 100%; max-height: 48vh; border-left: 0; border-top: 3px solid #1b78bd; }
+  html[data-theme="light"] .pickerPane { border-left: 0; border-top: 3px solid #a8ccde; }
+}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type P = { id: string; name: string; category: string; price: number; wholesale: number; stock: number; hidden: boolean; img: string };
-type Cfg = { logo?: string; enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: string; hideOut: boolean; note: string };
+type Cfg = { logo?: string; enabled: boolean; title: string; tagline: string; whatsapp: string; showStock: string; hideOut: boolean; publicRates?: boolean; note: string };
 type Cu = { id: string; name: string; phone: string; level: string; username: string; lastLogin?: string };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK");
 const toIntl = (p: string) => { const d = p.replace(/\D/g, ""); return d.startsWith("92") ? d : d.startsWith("0") ? "92" + d.slice(1) : d; };
@@ -133,6 +133,7 @@ export default function ShopManager() {
       <label>Tagline<input style={inp} value={cfg.tagline} onChange={(e) => setCfg({ ...cfg, tagline: e.target.value })} /></label>
       <label>Order wala WhatsApp number (03xx… ya 92…)<input style={inp} inputMode="tel" value={cfg.whatsapp} onChange={(e) => setCfg({ ...cfg, whatsapp: e.target.value })} /></label>
       <label>Stock kaise dikhayein<select style={inp} value={cfg.showStock} onChange={(e) => setCfg({ ...cfg, showStock: e.target.value })}><option value="label">Sirf Available / Khatam</option><option value="count">Asal quantity</option><option value="hide">Sirf Khatam wale par</option></select></label>
+      <label><input type="checkbox" checked={!!cfg.publicRates} onChange={(e) => setCfg({ ...cfg, publicRates: e.target.checked })} /> 🌐 Public: bina login ke koi bhi RETAIL rate dekh sake (order sirf login wale karenge)</label>
       <label><input type="checkbox" checked={cfg.hideOut} onChange={(e) => setCfg({ ...cfg, hideOut: e.target.checked })} /> Stock khatam wale items na dikhayein</label>
       <label>Customers ke liye note (offer, timing…)<textarea style={{ ...inp, minHeight: 60 }} value={cfg.note} onChange={(e) => setCfg({ ...cfg, note: e.target.value })} /></label>
       <button style={btn(true)} onClick={() => void saveCfg()}>💾 Save</button></div>}

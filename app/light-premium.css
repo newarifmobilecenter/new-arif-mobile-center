@@ -121,3 +121,9 @@ html[data-theme="light"] [class*="saleWindow"] label{color:#0b4a85}
 html[data-theme="light"] [class*="footerBar"]{background:linear-gradient(180deg,#f2f9ff,#e0effd);border-top:1px solid #b6d6f0}
 html[data-theme="light"] [class*="saleWindow"] button[class*="saveBtn"]{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:0;border-radius:9px;box-shadow:0 2px 8px rgba(21,128,61,.35)}
 html[data-theme="light"] [class*="dlgBack"]{background:rgba(11,42,74,.45);backdrop-filter:blur(2px)}
+
+html[data-theme="light"] .bfBar,html[data-theme="light"] .bfSheet{background:#fff;border-color:var(--lp-line);box-shadow:0 -6px 20px rgba(15,40,80,.12)}
+html[data-theme="light"] .bfBtn,html[data-theme="light"] .bfChip{background:#eef7ff;border-color:#c9e1fa;color:#0b3b66}
+html[data-theme="light"] .bfBtn.on,html[data-theme="light"] .bfChip.on{background:#0b6fcf;border-color:#0b6fcf;color:#fff}
+html[data-theme="light"] .bfZero{color:#0b3b66}
+html[data-theme="light"] .bfCount{color:#4b6a8a}

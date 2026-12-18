@@ -1,11 +1,12 @@
 "use client";
+import BottomFilter from "../components/BottomFilter";
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 
 export default function Stock(){
   const[p,setP]=useState<any[]>([]),[product,setProduct]=useState(""),[qty,setQty]=useState("1"),
   [type,setType]=useState("IN"),[reason,setReason]=useState("Adjustment"),[msg,setMsg]=useState("");
-  const[q,setQ]=useState(""),[cat,setCat]=useState(""),[bt,setBt]=useState(""),[brand,setBrand]=useState(""),[st,setSt]=useState("all"),[low,setLow]=useState("2"),[sort,setSort]=useState("name"),[lim,setLim]=useState(150);
+  const[q,setQ]=useState(""),[cat,setCat]=useState(""),[bt,setBt]=useState(""),[brand,setBrand]=useState(""),[st,setSt]=useState("all"),[low,setLow]=useState("2"),[sort,setSort]=useState("name"),[zeroOnly,setZeroOnly]=useState(false),[lim,setLim]=useState(150);
   const uniq=(k:string)=>Array.from(new Set(p.map(x=>String(x[k]||"").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b));
   const cats=useMemo(()=>uniq("category"),[p]),bts=useMemo(()=>uniq("brandType"),[p]),brands=useMemo(()=>uniq("brand"),[p]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows=useMemo(()=>{
@@ -19,6 +20,7 @@ export default function Stock(){
       if(st==="low"&&!(stk>0&&stk<=L))return false;
       if(st==="out"&&stk!==0)return false;
       if(st==="neg"&&stk>=0)return false;
+      if(zeroOnly&&stk>0)return false;
       if(!t.length)return true;
       const h=`${x.name||""} ${x.model||""} ${x.code||""} ${x.barcode||""} ${x.category||""} ${x.brand||""}`.toLowerCase();
       return t.every(w=>h.includes(w));
@@ -29,7 +31,7 @@ export default function Stock(){
       stockDesc:(a,b)=>Number(b.stock||0)-Number(a.stock||0),
       value:(a,b)=>Number(b.stock||0)*Number(b.costPrice||0)-Number(a.stock||0)*Number(a.costPrice||0)};
     return [...f].sort(key[sort]||key.name);
-  },[p,q,cat,bt,brand,st,low,sort]);
+  },[p,q,cat,bt,brand,st,low,sort,zeroOnly]);
   const sum=useMemo(()=>{let units=0,cost=0,retail=0,out=0,lowc=0,neg=0;const L=Number(low)||0;
     for(const x of rows){const s=Number(x.stock||0);units+=Math.max(0,s);cost+=Math.max(0,s)*Number(x.costPrice||0);retail+=Math.max(0,s)*Number(x.price||0);if(s===0)out++;else if(s<0)neg++;else if(s<=L)lowc++;}
     return{units,cost,retail,out,lowc,neg};},[rows,low]);
@@ -92,6 +94,7 @@ export default function Stock(){
           <td style={{padding:"4px 8px"}}>{x.code||""}</td><td style={{padding:"4px 8px",maxWidth:380,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.name}</td><td style={{padding:"4px 8px"}}>{x.category}</td><td style={{padding:"4px 8px"}}>{x.brand}</td><td style={{padding:"4px 8px"}}>{x.brandType}</td>
           <td style={{padding:"4px 8px",fontWeight:800,color:col}}>{s}</td><td style={{padding:"4px 8px"}}>{x.costPrice||0}</td><td style={{padding:"4px 8px"}}>{x.price||0}</td><td style={{padding:"4px 8px"}}>{money(Math.max(0,s)*Number(x.costPrice||0))}</td></tr>})}
           {!rows.length&&<tr><td colSpan={9} style={{padding:10}}>Koi product nahi mila.</td></tr>}</tbody></table></div>
+      <BottomFilter items={p} cat={cat} setCat={v=>{setCat(v);setLim(150)}} bt={bt} setBt={v=>{setBt(v);setLim(150)}} zero={zeroOnly} setZero={setZeroOnly} shown={rows.length}/>
       {rows.length>lim&&<button type="button" className="btn" style={{marginTop:8}} onClick={()=>setLim(lim+300)}>Aur dikhayein ({rows.length-lim} baqi)</button>}
     </div>
   </main>
