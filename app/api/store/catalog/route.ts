@@ -1,3 +1,5 @@
+import { runSearch } from "@/lib/finder";
+import { loadGroups, loadProducts, oid } from "@/lib/finderServer";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/mongodb";
 import { SHOP } from "@/lib/shop";
@@ -22,7 +24,14 @@ export async function GET(req: NextRequest) {
     const and: any[] = [{ shopHidden: { $ne: true } }, { $or: [{ price: { $gt: 0 } }, { wholesalePrice: { $gt: 0 } }, { wholesale: { $gt: 0 } }] }];
     if (cfg.hideOut) and.push({ stock: { $gt: 0 } });
     if (cat) and.push({ category: cat });
-    for (const w of q.split(/\s+/).filter(Boolean).slice(0, 5)) { const re = new RegExp(esc(w), "i"); and.push({ $or: [{ name: re }, { model: re }, { brand: re }, { category: re }] }); }
+    const textAnd: any[] = [];
+    for (const w of q.split(/\s+/).filter(Boolean).slice(0, 5)) { const re = new RegExp(esc(w), "i"); textAnd.push({ $or: [{ name: re }, { model: re }, { brand: re }, { category: re }] }); }
+    if (textAnd.length) {
+      // Model search samajhdar: "Y 20" / "y20" bhi milay, aur compatible (dusre naam wale) products bhi
+      let ids: any[] = [];
+      if (q.length >= 2) { try { const [prods, groups] = await Promise.all([loadProducts(d), loadGroups(d)]); const r = runSearch(q, prods, groups, { kind: "all", compat: true, limit: 60 }); ids = [...r.direct, ...r.compat].map((h) => oid(h.id)).filter(Boolean); } catch { ids = []; } }
+      and.push(ids.length ? { $or: [{ $and: textAnd }, { _id: { $in: ids } }] } : { $and: textAnd });
+    }
     const filter = { $and: and };
     const col = d.collection("products");
     const [rows, total] = await Promise.all([

@@ -1,5 +1,6 @@
 "use client";
 
+import FinderView from "../tools/FinderView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SearchSelect from "@/app/components/SearchSelect";
 import ShareBtns from "@/app/components/ShareBtns";
@@ -92,6 +93,7 @@ export default function POS() {
   const [taxPct, setTaxPct] = useState("0");
   const [level, setLevel] = useState("0");
   const [showHeld, setShowHeld] = useState(false);
+  const [showFinder, setShowFinder] = useState(false);
   const [heldBills, setHeldBills] = useState<HeldBill[]>([]);
   const [done, setDone] = useState<any>(null);
   const [doneMode, setDoneMode] = useState<"view" | "share">("view");
@@ -714,6 +716,7 @@ export default function POS() {
             <div className={styles.actionRow}>
               <button onClick={() => window.location.href = "/quotations"}>Quotations</button>
               <button onClick={addMiscItem}>Misc Items</button>
+              <button onClick={() => setShowFinder(true)}>🔧 Finder</button>
               <button className={styles.danger} onClick={holdBill}>Hold Bill</button>
             </div>
           </div>
@@ -731,6 +734,15 @@ export default function POS() {
           />
           <span>Date</span><input value={date} readOnly />
         </section>
+
+        {showFinder && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(0,0,0,.55)", display: "grid", placeItems: "start center", padding: "4vh 10px", overflow: "auto" }} onClick={() => setShowFinder(false)}>
+            <div className="panel" style={{ width: "min(760px, 100%)", maxHeight: "92vh", overflow: "auto" }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}><b style={{ fontSize: 18 }}>🔧 Finder — model se compatible dhoondein</b><button type="button" onClick={() => setShowFinder(false)}>✕ Band</button></div>
+              <FinderView compact pick={(h) => { const prod = products.find((x) => String(x._id) === h.id); if (!prod) return alert("Ye product POS ki list mein nahi mila. Page refresh karein."); if (holdGuard(prod) && confirmNegative(prod)) { addProduct(prod); setShowFinder(false); } }} />
+            </div>
+          </div>
+        )}
 
         {showHeld && (
           <section className={styles.heldPanel}>
