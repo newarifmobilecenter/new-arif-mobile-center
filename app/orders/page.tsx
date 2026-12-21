@@ -1,5 +1,6 @@
 "use client";
 
+import { searchProducts } from "@/lib/searchRank";
 import { useEffect, useMemo, useState } from "react";
 import SearchSelect from "@/app/components/SearchSelect";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export default function OrderBook() {
   const outOfStock = useMemo(() => products.filter((p) => Number(p.stock || 0) <= 0 && (!needle || `${p.name} ${p.code} ${p.brand} ${p.category}`.toLowerCase().includes(needle))), [products, needle]);
   const lowList = useMemo(() => products.filter((p) => Number(p.minStock || 0) > 0 && Number(p.stock || 0) <= Number(p.minStock || 0) && (!needle || `${p.name} ${p.code} ${p.brand} ${p.category}`.toLowerCase().includes(needle))), [products, needle]);
   const allLow = products.filter((p) => Number(p.minStock || 0) > 0 && Number(p.stock || 0) <= Number(p.minStock || 0)).length;
-  const pickMatches = useMemo(() => { const n = pq.trim().toLowerCase(); return n.length < 2 ? [] : products.filter((p) => `${p.name} ${p.code} ${p.brand}`.toLowerCase().includes(n)).slice(0, 8); }, [pq, products]);
+  const pickMatches = useMemo(() => { const n = pq.trim().toLowerCase(); return n.length < 2 ? [] : searchProducts(products, n, 8); }, [pq, products]);
   async function saveMin(p: any, v: number) {
     setBusy(true);
     try {

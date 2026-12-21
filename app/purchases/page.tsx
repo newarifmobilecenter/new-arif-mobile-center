@@ -1,5 +1,6 @@
 "use client";
 
+import { searchProducts } from "@/lib/searchRank";
 import { SHOP } from "@/lib/shop";
 import SearchSelect from "@/app/components/SearchSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -110,9 +111,7 @@ export default function Purchases() {
   const activeLine = lines.find(l => l.key === active);
   const matches = useMemo(() => {
     if (active === null) return [];
-    const tokens = (activeLine?.name || "").toLowerCase().split(/\s+/).filter(Boolean);
-    const list = tokens.length ? products.filter(p => { const text = `${p.name || ""} ${p.model || ""} ${p.code || ""} ${p.sku || ""} ${p.barcode || ""} ${p.brand || ""} ${p.category || ""}`.toLowerCase(); return tokens.every(t => text.includes(t)); }) : products;
-    return list.slice(0, 60);
+    return searchProducts(products, activeLine?.name || "", 60);
   }, [products, active, activeLine?.name]);
 
   function scanBarcode() {

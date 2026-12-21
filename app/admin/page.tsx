@@ -1,5 +1,6 @@
 "use client";
 
+import { searchProducts } from "@/lib/searchRank";
 import BottomFilter from "../components/BottomFilter";
 import { SHOP } from "@/lib/shop";
 import SearchSelect from "@/app/components/SearchSelect";
@@ -93,13 +94,12 @@ export default function Admin() {
 
   const [fCat, setFCat] = useState(""), [fType, setFType] = useState(""), [fZero, setFZero] = useState(false);
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return products.filter(p => {
+    return searchProducts(products.filter(p => {
       if (fCat && String(p.category ?? "").trim() !== fCat) return false;
       if (fType && String(p.brandType ?? "").trim() !== fType) return false;
       if (fZero && Number(p.stock ?? 0) > 0) return false;
-      return !q || [p.name, p.model, p.brand, p.category, p.sku, p.code, p.barcode].some(v => String(v ?? "").toLowerCase().includes(q));
-    });
+      return true;
+    }), search);
   }, [products, search, fCat, fType, fZero]);
 
   const set = (k: keyof Form, v: string) => {

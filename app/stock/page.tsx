@@ -1,4 +1,5 @@
 "use client";
+import { searchProducts } from "@/lib/searchRank";
 import BottomFilter from "../components/BottomFilter";
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
@@ -30,6 +31,7 @@ export default function Stock(){
       stockAsc:(a,b)=>Number(a.stock||0)-Number(b.stock||0),
       stockDesc:(a,b)=>Number(b.stock||0)-Number(a.stock||0),
       value:(a,b)=>Number(b.stock||0)*Number(b.costPrice||0)-Number(a.stock||0)*Number(a.costPrice||0)};
+    if (q.trim() && sort==="name") return searchProducts(f, q);
     return [...f].sort(key[sort]||key.name);
   },[p,q,cat,bt,brand,st,low,sort,zeroOnly]);
   const sum=useMemo(()=>{let units=0,cost=0,retail=0,out=0,lowc=0,neg=0;const L=Number(low)||0;

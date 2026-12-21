@@ -1,5 +1,6 @@
 "use client";
 
+import { searchProducts } from "@/lib/searchRank";
 import FinderView from "../tools/FinderView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import SearchSelect from "@/app/components/SearchSelect";
@@ -586,10 +587,7 @@ export default function POS() {
     );
   }
 
-  const visibleProducts = products.filter((p) => {
-    const text = `${p.name || ""} ${p.model || ""} ${p.sku || ""} ${p.barcode || ""} ${p.code || ""} ${p.brand || ""}`.toLowerCase();
-    return text.includes(search.toLowerCase()) && (!categoryFilter || p.category === categoryFilter) && (!brandTypeFilter || p.brandType === brandTypeFilter);
-  });
+  const visibleProducts = searchProducts(products.filter((p) => (!categoryFilter || p.category === categoryFilter) && (!brandTypeFilter || p.brandType === brandTypeFilter)), search);
   // Parts promised to repairs: HARD (fitted on Ready/Delivered mobile) cannot be sold; SOFT (repair in progress) asks first.
   const holdGuard = (p: Product): boolean => {
     const hs = holds[String(p._id)] || [];
@@ -776,7 +774,7 @@ export default function POS() {
                   <td>{index + 1}</td>
                   <td><b className={styles.nmEll} title={item.name}>{item.name}</b>{item.repairId && <div style={{ margin: "4px 0" }}>
                     <input placeholder="➕ Repair mein lagi cheez add karein (panel, flex…)" value={partQ?.idx === index ? partQ.q : ""} onChange={(e) => setPartQ({ idx: index, q: e.target.value })} style={{ width: "100%", fontSize: 12 }} />
-                    {partQ?.idx === index && partQ.q.trim().length >= 2 && products.filter((p: any) => `${p.name || p.model} ${p.code ?? p.sku ?? ""}`.toLowerCase().includes(partQ.q.trim().toLowerCase())).slice(0, 6).map((p: any) => <div key={p._id} style={{ fontSize: 12, padding: "3px 6px", cursor: "pointer", background: "#14203d" }} onClick={() => {
+                    {partQ?.idx === index && partQ.q.trim().length >= 2 && searchProducts(products, partQ.q, 6).map((p: any) => <div key={p._id} style={{ fontSize: 12, padding: "3px 6px", cursor: "pointer", background: "#14203d" }} onClick={() => {
                       if (Number(p.stock || 0) <= 0 && !window.confirm(`"${p.name || p.model}" is out of stock.\n\nDo you want to use it anyway? Stock will go negative until you add a Purchase.`)) return;
                       setItems((old) => old.map((x, i) => i === index ? rebuildRepair(x, [...(x.parts || []), { name: String(p.name || p.model), qty: 1, cost: Number(p.costPrice || 0), price: Number(p.price ?? p.salePrice ?? p.retailPrice ?? 0), productId: String(p._id), extra: true }], { keepTotal: true }) : x));
                       setPartQ(null);

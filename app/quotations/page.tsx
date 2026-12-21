@@ -1,4 +1,5 @@
 "use client";
+import { searchProducts } from "@/lib/searchRank";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import NumInput from "../components/NumInput";
@@ -14,9 +15,7 @@ export default function Quotations() {
     fetch("/api/data?collection=products").then((r) => r.json()).then((d:any)=>Array.isArray(d)?d:[]).then(setProducts);
   }, []);
 
-  const shown = products.filter((x) =>
-    (x.name + " " + x.model + " " + (x.sku || "")).toLowerCase().includes(search.toLowerCase())
-  );
+  const shown = searchProducts(products, search);
   const total = lines.reduce((sum, x) => sum + Number(x.qty) * Number(x.price), 0);
 
   async function save() {

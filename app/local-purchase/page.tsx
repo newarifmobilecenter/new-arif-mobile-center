@@ -1,4 +1,5 @@
 "use client";
+import { searchProducts } from "@/lib/searchRank";
 import { SHOP } from "@/lib/shop";
 import { shareLive } from "@/lib/shareSlip";
 import { printVoucher, shareVoucher } from "@/lib/voucherPrint";
@@ -77,7 +78,7 @@ export default function LocalPurchase() {
 
   const setLine = (key: number, p: Partial<Line>) => setLines((o) => o.map((l) => (l.key === key ? { ...l, ...p } : l)));
   const choose = (key: number, p: any) => { setLine(key, { productId: String(p._id), name: String(p.name || p.model || ""), q: String(p.name || p.model || ""), cost: String(p.costPrice ?? ""), retail: String(p.price ?? "") }); setOpen(null); };
-  const matches = (q: string) => { const s = q.trim().toLowerCase(); return s.length < 1 ? [] : products.filter((p) => `${p.name} ${p.model} ${p.code} ${p.sku} ${p.barcode} ${p.brand}`.toLowerCase().includes(s)).slice(0, 10); };
+  const matches = (q: string) => (q.trim().length < 1 ? [] : searchProducts(products, q, 10));
 
   function loadOld() {
     const no = findNo.trim().toLowerCase();

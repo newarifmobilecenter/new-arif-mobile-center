@@ -1,4 +1,5 @@
 "use client";
+import { searchProducts } from "@/lib/searchRank";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "../../sales/returns/saleReturn.module.css";
@@ -45,7 +46,7 @@ export default function PurchaseReturns() {
     }
     return out.sort((a, b) => String(b.purchase.createdAt || "").localeCompare(String(a.purchase.createdAt || "")));
   };
-  const matches = useMemo(() => { const t = q.toLowerCase().split(/\s+/).filter(Boolean); if (!t.length) return []; return products.filter((p) => { const x = `${p.name || ""} ${p.code || ""} ${p.barcode || ""} ${p.model || ""}`.toLowerCase(); return t.every((w) => x.includes(w)); }).slice(0, 40); }, [products, q]);
+  const matches = useMemo(() => (q.trim() ? searchProducts(products, q, 40) : []), [products, q]);
 
   function pickSupplier(id: string) { setSupplierId(id); setSOpen(false); setSq(""); setLines([]); setDone(null); setTimeout(() => qRef.current?.focus(), 50); }
   function addProduct(p: any) {

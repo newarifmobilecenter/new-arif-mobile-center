@@ -1,5 +1,6 @@
 "use client";
 
+import { searchProducts } from "@/lib/searchRank";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import styles from "./product-cost.module.css";
@@ -44,7 +45,7 @@ export default function ProductCostPage() {
     <section className={styles.panel}>
       <div className={styles.heading}><span>Product</span><span>Current Cost</span><span>New Cost</span><span>Next</span></div>
       {lines.map(line => {
-        const matches = line.search.trim() ? products.filter(product => `${product.code || ""} ${product.sku || ""} ${product.name || ""} ${product.brand || ""} ${product.barcode || ""}`.toLowerCase().includes(line.search.toLowerCase())).slice(0, 8) : [];
+        const matches = line.search.trim() ? searchProducts(products, line.search, 8) : [];
         const selected = products.find(product => String(product._id) === line.productId);
         return <div className={styles.line} key={line.id}>
           <div className={styles.searchBox}><input value={line.search} onChange={event => update(line.id, { search: event.target.value, productId: "", cost: "" })} placeholder="Code, name, brand ya barcode se search" />{matches.length > 0 && !selected && <div className={styles.results}>{matches.map(product => <button key={product._id} type="button" onClick={() => selectProduct(line.id, product)}><b>{product.code || product.sku || "No code"} · {product.name}</b><small>{product.brand || ""} · Cost Rs. {money(product.costPrice)}</small></button>)}</div>}</div>

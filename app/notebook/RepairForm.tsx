@@ -1,5 +1,6 @@
 "use client";
 
+import { searchProducts } from "@/lib/searchRank";
 import { SHOP } from "@/lib/shop";
 import { SHOP_KEEPERS } from "@/lib/shopOptions";
 import { useEffect, useRef, useState } from "react";
@@ -64,7 +65,7 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
   const candidates = [...suggested, ...extra.map((id) => products.find((p) => String(p._id) === id)).filter(Boolean)].filter((p, i, a) => a.findIndex((x) => x._id === p._id) === i);
   const isOn = (p: any) => pick[p._id] ?? (extra.includes(String(p._id)) || availableOf(p) > 0);
   const chosen = candidates.filter(isOn);
-  const partMatches = partSearch.trim().length >= 2 ? products.filter((p) => `${p.name || ""} ${p.code || ""} ${p.barcode || ""}`.toLowerCase().includes(partSearch.trim().toLowerCase())).slice(0, 8) : [];
+  const partMatches = partSearch.trim().length >= 2 ? searchProducts(products, partSearch, 8) : [];
   const costOf = (p: any) => Number(p.costPrice || 0);
   const baseRate = (p: any) => Number(p.price ?? p.salePrice ?? p.retailPrice ?? 0);
   const rateOf = (p: any) => { const v = rates[String(p._id)]; return v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : baseRate(p); };

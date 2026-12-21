@@ -1,5 +1,6 @@
 "use client";
 
+import { searchProducts } from "@/lib/searchRank";
 import { useEffect, useState } from "react";
 import styles from "./notebook.module.css";
 import { suggestParts } from "@/lib/partMatch";
@@ -57,7 +58,7 @@ export default function RepairParts({ repair, onSaved }: { repair: any; onSaved:
   const othersOf = (id: string) => (holds[id] || []).reduce((n, h) => n + Number(h.qty || 0), 0);
   const have = new Set(parts.map((p) => p.productId));
   const suggestions = suggestParts(products, repair.model || "", repair.fault || "").filter((p) => !have.has(String(p._id)));
-  const matches = q.trim().length >= 2 ? products.filter((p) => !have.has(String(p._id)) && `${p.name || ""} ${p.code || ""} ${p.barcode || ""}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : [];
+  const matches = q.trim().length >= 2 ? searchProducts(products.filter((p) => !have.has(String(p._id))), q, 8) : [];
 
   async function save(next: Part[]) {
     setBusy(true);
