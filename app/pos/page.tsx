@@ -183,6 +183,20 @@ export default function POS() {
   const [findInv, setFindInv] = useState("");
   // Repair page ke "Sale Invoice banayein" se: ?repair=<id> par wohi repair bill mein khud aa jaye
   const repairParam = useRef<string | null>(null);
+  // Quotation se sale: /pos?quote=<id> — items aur customer bhar deta hai; sale save hone par quotation "converted" ho jati hai
+  const quoteParam = useRef<string | null>(null);
+  const quoteId = useRef<string | null>(null);
+  useEffect(() => { try { quoteParam.current = new URLSearchParams(window.location.search).get("quote"); } catch {} }, []);
+  useEffect(() => {
+    const id = quoteParam.current; if (!id || !products.length) return; quoteParam.current = null;
+    fetch("/api/data?collection=quotations&limit=3000").then((r) => r.json()).then((rows: any[]) => {
+      const q = Array.isArray(rows) ? rows.find((x) => String(x._id) === id) : null; if (!q) return;
+      quoteId.current = id;
+      setItems((q.items || []).map((i: any) => { const p = products.find((x: any) => String(x._id) === String(i.productId)); return { productId: i.productId || null, name: i.name, qty: Number(i.qty) || 1, price: Number(i.price) || 0, isMisc: !i.productId || !!i.isMisc, barcode: p?.barcode || "", stock: p?.stock }; }));
+      if (q.customerId) setCustomer(String(q.customerId));
+      try { window.history.replaceState(null, "", "/pos"); } catch {}
+    }).catch(() => {});
+  }, [products]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { repairParam.current = new URLSearchParams(window.location.search).get("repair"); } catch {} }, []);
   useEffect(() => { const id = repairParam.current; if (!id || !readyRepairs.length || !products.length) return; const r = readyRepairs.find((x: any) => String(x._id) === id); if (r) { repairParam.current = null; addRepairToSale(r); try { window.history.replaceState(null, "", "/pos"); } catch {} } }, [readyRepairs, products]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { const inv = new URLSearchParams(window.location.search).get("inv"); if (inv) { setFindInv(inv); void loadSaleByNo(inv); } } catch {} }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -399,6 +413,7 @@ export default function POS() {
     setTaxPct("0");
     setLevel("0");
     setDone(null);
+    quoteId.current = null;
     setTimeout(() => barcodeRef.current?.focus(), 50);
   }
 
@@ -534,6 +549,7 @@ export default function POS() {
     });
     const saved = await response.json();
     if (!response.ok) return alert(saved.error || "Sale failed");
+    if (quoteId.current && !editId) { const qid = quoteId.current; quoteId.current = null; void fetch("/api/data", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "quotations", id: qid, status: "converted", saleInvoiceNo: saved.invoiceNo || sale.invoiceNo || "" }) }).catch(() => {}); }
 
     const doneObj = editId ? { ...sale, ...saved, invoiceNo: saved.invoiceNo || sale.invoiceNo } : { ...sale, ...saved };
     // Pehle poochho: Print / WhatsApp PNG / View Bill / No — bill ka page tab hi khulega jab aap kahein

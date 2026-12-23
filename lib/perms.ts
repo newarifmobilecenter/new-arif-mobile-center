@@ -50,7 +50,7 @@ export function pageAllowed(s: S, path: string): boolean {
 
 // API rules: [prefix, method ("*" = sab), perms]
 const API_RULES: [string, string, PermKey[] | "*" | "admin"][] = [
-  ["/api/auth/", "*", "*"], ["/api/notifications", "*", "*"], ["/api/finder", "*", "*"], ["/api/health", "*", "*"], ["/api/data", "*", "*"], ["/api/search", "*", "*"], ["/api/counters", "*", "*"], ["/api/account", "*", "*"],
+  ["/api/auth/", "*", "*"], ["/api/notifications", "*", "*"], ["/api/finder", "*", "*"], ["/api/health", "*", "*"], ["/api/data", "*", "*"], ["/api/search", "*", "*"], ["/api/counters", "*", "*"], ["/api/quotations", "*", ["sale"]], ["/api/account", "*", "*"],
   ["/api/users", "*", "admin"], ["/api/backup", "*", "admin"], ["/api/categories", "*", "admin"],
   ["/api/sales/create", "*", ["sale"]], ["/api/sales/modify", "*", ["sale_modify"]], ["/api/sales/cancel", "*", ["sale_cancel"]],
   ["/api/sales/return", "*", ["sale_return"]], ["/api/sales/return-customer", "*", ["sale_return"]],

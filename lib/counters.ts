@@ -13,6 +13,7 @@ export const NUMBER_KINDS = {
   walking: "WC",
   shopOrder: "SO",
   damage: "DM",
+  quotation: "Q",
 } as const;
 export type NumberKind = keyof typeof NUMBER_KINDS;
 

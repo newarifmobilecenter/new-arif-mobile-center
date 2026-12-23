@@ -25,7 +25,7 @@ const allCategories = [
     ["6. Customer Sales Report","Customer list se customer ki sales history kholen","/customers?tab=list"],
     ["Sales History","Purani sales, invoice aur payment dekhein","/sales"],
     ["Sale Return","Returned items aur refund record karein","/sales/returns"],
-    ["Quotations","Estimate banayein aur baad mein sale karein","/quotations"],
+    ["Quotations","Estimate banayein, print karein, phir sale mein badlein","/quotations"],
   ]},
   { id:"purchase", title:"Purchase", icon:"🧾", items:[
     ["New Purchase","Supplier se aayi stock entry karein","/purchases"],
