@@ -4,6 +4,7 @@ import { SHOP } from "@/lib/shop";
 import ShareBtns from "@/app/components/ShareBtns";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import SearchSelect from "../../components/SearchSelect";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import ReceivingSlip from "../ReceivingSlip";
 import MobileTag from "../MobileTag";
@@ -77,13 +78,41 @@ function RepairDetailPage() {
     return () => window.clearTimeout(t);
   }, [repair]);
 
+  // Edit mein jo field badli wo peeli highlight + purani value
+  const le = repair?.lastEdit;
+  const changed = (k: string) => !!le?.fields?.includes(k);
+  const hl = (k: string): React.CSSProperties | undefined => (changed(k) ? { background: "#fef08a", color: "#000", borderRadius: 6, padding: "2px 6px", outline: "2px solid #eab308" } : undefined);
+  const was = (k: string) => (changed(k) && le?.before?.[k] !== undefined && le.before[k] !== "" ? <small style={{ color: "#b45309" }}> (pehle: {String(le.before[k])})</small> : null);
+  const shownName = repair ? (repair.originalName && repair.originalName !== repair.customerName ? `${repair.customerName} (${repair.originalName})` : repair.customerName) : "";
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [custs, setCusts] = useState<any[]>([]);
+  const [link, setLink] = useState({ customerId: "", name: "", phone: "" });
+  async function openLink() {
+    setLink({ customerId: repair.customerId || "", name: repair.customerName || "", phone: repair.customerPhone || "" });
+    setLinkOpen(true);
+    if (!custs.length) { try { const r = await fetch("/api/data?collection=customers&limit=20000"); const d = await r.json(); setCusts(Array.isArray(d) ? d : []); } catch {} }
+  }
+  async function saveLink(mode: "customer" | "walking") {
+    if (mode === "customer" && !link.customerId) { setError("Pehle saved customer chunein."); return; }
+    if (mode === "walking" && !link.name.trim()) { setError("Walking customer ka naam likhein."); return; }
+    if (!window.confirm(mode === "customer" ? "Ye repair is saved customer ke khate mein chali jayegi. Theek hai?" : "Ye repair saved customer ke khate se hat kar walking customer ki ho jayegi (baqi bhi uske saath jayega). Theek hai?")) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/repairs/relink", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, customerId: mode === "customer" ? link.customerId : "", name: link.name, phone: link.phone }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Change nahi hua.");
+      setLinkOpen(false); await load();
+    } catch (caught: any) { setError(caught.message || "Change nahi hua."); }
+    finally { setBusy(false); }
+  }
+
   function beginEdit() {
     setEdit({
       model: repair.model, mobileType: repair.mobileType, fault: repair.fault, condition: repair.condition,
       accessories: repair.accessories || [], imei: repair.imei || "", devicePassword: repair.devicePassword || "",
       expectedReadyAt: localDateTime(repair.expectedReadyAt), totalBill: String(repair.totalBill ?? repair.agreedRate ?? 0),
       paymentReminderDate: repair.paymentReminderAt ? new Date(repair.paymentReminderAt).toISOString().slice(0, 10) : "",
-      deliveryMode: repair.deliveryMode || "PICKUP", remarks: repair.remarks || "", shopkeeper: repair.shopkeeper || "",
+      deliveryMode: repair.deliveryMode || "PICKUP", remarks: repair.remarks || "", shopkeeper: repair.shopkeeper || "", customerName: repair.customerName || "", customerPhone: repair.customerPhone || "",
     });
     setEditing(true);
   }
@@ -172,7 +201,7 @@ function RepairDetailPage() {
     <nav className={`${styles.nav} ${styles.noPrint}`}><Link href="/repairs">← Repairs</Link>{repair.customerId && <Link href={`/customers/${repair.customerId}`}>Customer Profile</Link>}<Link href="/ledger">Customer Ledger</Link><Link href="/reminders">Reminder Inbox</Link></nav>
     {error && <p className={`${styles.notice} ${styles.noPrint}`} role="alert">{error}</p>}
     <header className={`${styles.header} ${styles.noPrint}`}>
-      <div><h1>{repair.tokenNo}</h1><p>{new Date(repair.receivedAt).toLocaleString("en-PK")} · {repair.customerName} · {repair.model}</p></div>
+      <div><h1>{repair.tokenNo}</h1><p>{new Date(repair.receivedAt).toLocaleString("en-PK")} · {shownName} · {repair.model}</p></div>
       <div className={styles.actions}>
         <button className={styles.buttonSecondary} onClick={() => window.print()}>Print Customer Copy</button><ShareBtns target="main" name="Repair-Customer-Copy" className={styles.buttonSecondary} />
         <button className={styles.button} onClick={beginEdit}>Edit Repair</button>
@@ -183,6 +212,8 @@ function RepairDetailPage() {
     {editing ? <form className={`${styles.panel} ${styles.repairForm} ${styles.noPrint}`} onSubmit={saveEdit}>
       <h2>Edit Repair</h2>
       <div className={styles.formGrid}>
+        <label className={styles.field}>Customer Name<input value={edit.customerName} onChange={(event) => setEdit({ ...edit, customerName: event.target.value })} required /></label>
+        <label className={styles.field}>Customer Phone<input inputMode="tel" value={edit.customerPhone} onChange={(event) => setEdit({ ...edit, customerPhone: event.target.value })} /></label>
         <label className={styles.field}>Mobile Model<input value={edit.model} onChange={(event) => setEdit({ ...edit, model: event.target.value })} required /></label>
         <label className={styles.field}>Mobile Type<select value={edit.mobileType} onChange={(event) => setEdit({ ...edit, mobileType: event.target.value })}>{["Android", "iPhone", "Keypad", "Other"].map((value) => <option key={value}>{value}</option>)}</select></label>
         <label className={`${styles.field} ${styles.wide}`}>Fault / Problem<textarea value={edit.fault} onChange={(event) => setEdit({ ...edit, fault: event.target.value })} required /></label>
@@ -213,17 +244,32 @@ function RepairDetailPage() {
         </div>
       </section>
 
+      {le && <p className={styles.noPrint} style={{ background: "#fef9c3", color: "#713f12", border: "1px solid #eab308", borderRadius: 8, padding: "6px 10px", margin: "8px 0" }}>✎ Ye repair edit hui hai ({new Date(le.at).toLocaleString("en-PK")}, {le.by}). Badli hui cheezein peele rang mein hain.</p>}
+      {linkOpen && <section className={`${styles.panel} ${styles.noPrint}`}>
+        <h2>Repair ka Customer</h2>
+        <p className={styles.muted}>Walking ko saved customer se jodna ho ya saved customer se alag karna ho — baqi (hisaab) bhi saath chala jata hai. Naam badlein to dikhega: NAYA (PURANA).</p>
+        <div className={styles.formGrid}>
+          <label className={styles.field}>Naam<input value={link.name} onChange={(event) => setLink({ ...link, name: event.target.value })} /></label>
+          <label className={styles.field}>Phone<input inputMode="tel" value={link.phone} onChange={(event) => setLink({ ...link, phone: event.target.value })} /></label>
+          <label className={`${styles.field} ${styles.wide}`}>Saved customer (jodne ke liye)<SearchSelect value={link.customerId} onChange={(v) => { const c = custs.find((x) => String(x._id) === v); setLink({ customerId: v, name: c ? c.name : link.name, phone: c ? (c.phone || "") : link.phone }); }} options={custs.map((c) => ({ value: String(c._id), label: `${c.name}${c.phone ? " · " + c.phone : ""}` }))} emptyLabel="— saved customer chunein (search) —" /></label>
+        </div>
+        <div className={styles.actions}>
+          <button type="button" className={styles.buttonSecondary} onClick={() => setLinkOpen(false)}>Cancel</button>
+          <button type="button" className={styles.button} disabled={busy} onClick={() => void saveLink("customer")}>🔗 Is saved customer se jodein</button>
+          {repair.customerId && <button type="button" className={styles.buttonDanger} disabled={busy} onClick={() => void saveLink("walking")}>✂ Saved customer se alag karein (walking)</button>}
+        </div>
+      </section>}
       <section className={`${styles.panel} ${styles.noPrint}`}>
         <h2>Repair Record</h2>
         <div className={styles.formGrid}>
-          <div><b>Customer:</b> {repair.customerName} · {repair.customerPhone || "-"}</div>{repair.customerId && <div><b>POS Customer:</b> Linked</div>}
-          <div><b>Model:</b> {repair.model} · {repair.mobileType}</div><div><b>Fault:</b> {repair.fault}</div><div><b>Condition:</b> {repair.condition || "-"}</div>
-          <div><b>Accessories:</b> {(repair.accessories || []).join(", ") || "None"}</div><div><b>Expected Ready:</b> {new Date(repair.expectedReadyAt).toLocaleString("en-PK")}</div>
-          <div><b>Total Bill:</b> Rs. {money(repair.totalBill ?? repair.agreedRate)}</div><div><b>Paid:</b> Rs. {money(repair.paid)}</div><div><b>Remaining:</b> Rs. {money(repair.remaining)}</div>
-          <div><b>Payment Method:</b> {repair.paymentMethod}</div><div><b>Reminder Date:</b> {repair.paymentReminderAt ? new Date(repair.paymentReminderAt).toLocaleDateString("en-PK") : "-"}</div>
-          <div><b>Delivery Plan:</b> {repair.deliveryMode}</div><div><b>Remarks:</b> {repair.remarks || "-"}</div>
+          <div><b>Customer:</b> <span style={hl("customerName")}>{shownName}</span>{was("customerName")} · <span style={hl("customerPhone")}>{repair.customerPhone || "-"}</span>{was("customerPhone")}</div><div><b>POS Customer:</b> <span style={hl("customer")}>{repair.customerId ? "Linked (saved customer)" : "Walking (alag)"}</span> <button type="button" className={styles.buttonSecondary} style={{ padding: "2px 10px" }} onClick={() => void openLink()}>🔗 Customer badlein / alag karein</button></div>
+          <div><b>Model:</b> <span style={hl("model")}>{repair.model}</span>{was("model")} · <span style={hl("mobileType")}>{repair.mobileType}</span></div><div><b>Fault:</b> <span style={hl("fault")}>{repair.fault}</span>{was("fault")}</div><div><b>Condition:</b> <span style={hl("condition")}>{repair.condition || "-"}</span>{was("condition")}</div>
+          <div><b>Accessories:</b> {(repair.accessories || []).join(", ") || "None"}</div><div><b>Expected Ready:</b> <span style={hl("expectedReadyAt")}>{new Date(repair.expectedReadyAt).toLocaleString("en-PK")}</span></div>
+          <div><b>Total Bill:</b> <span style={hl("totalBill")}>Rs. {money(repair.totalBill ?? repair.agreedRate)}</span>{was("totalBill")}</div><div><b>Paid:</b> Rs. {money(repair.paid)}</div><div><b>Remaining:</b> Rs. {money(repair.remaining)}</div>
+          <div><b>Payment Method:</b> {repair.paymentMethod}</div><div><b>Reminder Date:</b> <span style={hl("paymentReminderAt")}>{repair.paymentReminderAt ? new Date(repair.paymentReminderAt).toLocaleDateString("en-PK") : "-"}</span></div>
+          <div><b>Delivery Plan:</b> <span style={hl("deliveryMode")}>{repair.deliveryMode}</span></div><div><b>Remarks:</b> <span style={hl("remarks")}>{repair.remarks || "-"}</span>{was("remarks")}</div>
         </div>
-        <details className={styles.formSection}><summary>Internal security details</summary><div className={styles.formGrid}><div><b>IMEI:</b> {repair.imei || "-"}</div><div><b>Password:</b> {repair.devicePassword || "-"}</div></div></details>
+        <details className={styles.formSection}><summary>Internal security details</summary><div className={styles.formGrid}><div><b>IMEI:</b> <span style={hl("imei")}>{repair.imei || "-"}</span></div><div><b>Password:</b> <span style={hl("devicePassword")}>{repair.devicePassword || "-"}</span></div></div></details>
       </section>
 
       <RepairParts repair={repair} onSaved={load} />

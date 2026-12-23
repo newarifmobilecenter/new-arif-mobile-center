@@ -130,7 +130,7 @@ export async function PATCH(req:NextRequest){
     if(!current)return NextResponse.json({error:"Repair not found."},{status:404});
     if(b.paid!==undefined||b.remaining!==undefined||b.paymentStatus!==undefined)
       return NextResponse.json({error:"Repair payments must be recorded through Customer Payment."},{status:400});
-    const allowed=new Set(["parts","miscParts","status","expectedReadyAt","paymentReminderDate","totalBill","agreedRate","model","mobileType","fault","condition","accessories","imei","devicePassword","shopkeeper","remarks","deliveryMode"]);
+    const allowed=new Set(["parts","miscParts","status","expectedReadyAt","paymentReminderDate","totalBill","agreedRate","model","mobileType","fault","condition","accessories","imei","devicePassword","shopkeeper","remarks","deliveryMode","customerName","customerPhone"]);
     const changes:Record<string,any>={};
     for(const [key,value] of Object.entries(b))if(allowed.has(key))changes[key]=value;
     if(Object.keys(changes).length===0)return NextResponse.json({error:"No editable repair fields were provided."},{status:400});
@@ -178,6 +178,17 @@ export async function PATCH(req:NextRequest){
       status:nextStatus,delivery,statusHistory:[...(current.statusHistory||[]),...(nextStatus!==current.status?[{status:nextStatus,at:now,user:session.u}]:[])],updatedAt:now,updatedBy:session.u,
     };
     if(nextStatus==="READY"&&current.status!=="READY")update.readyAt=now;
+    // Edit hone par kya badla: detail page par wohi fields highlight hongi
+    {
+      const lbl:Record<string,string>={model:"model",mobileType:"mobileType",fault:"fault",condition:"condition",imei:"imei",devicePassword:"devicePassword",totalBill:"totalBill",expectedReadyAt:"expectedReadyAt",paymentReminderAt:"paymentReminderAt",remarks:"remarks",deliveryMode:"deliveryMode",shopkeeper:"shopkeeper",customerName:"customerName",customerPhone:"customerPhone"};
+      const val=(v:any)=>v instanceof Date?String(v.getTime()):v&&typeof v==="object"&&typeof v.getTime==="function"?String(v.getTime()):String(v??"");
+      const fields:string[]=[],before:Record<string,any>={};
+      for(const k of Object.keys(lbl)){ if(!(k in update)&&!(k==="customerName"||k==="customerPhone"))continue; const nv=(k==="customerName"?normalized.customerName:k==="customerPhone"?normalized.customerPhone:update[k]); const ov=current[k]; if(val(ov)!==val(nv)){fields.push(k);before[k]=ov??"";} }
+      if(JSON.stringify(current.parts||[])!==JSON.stringify(update.parts||[])){fields.push("parts");}
+      if(fields.length)update.lastEdit={at:now,by:session.u,fields,before};
+      if(fields.includes("customerName")){update.customerName=normalized.customerName;update.originalName=current.originalName||current.customerName;}
+      if(fields.includes("customerPhone"))update.customerPhone=normalized.customerPhone;
+    }
     const r=await collection.findOneAndUpdate({_id,recordType:"REPAIR",deletedAt:null},{$set:update},{returnDocument:"after"});
     if(!r)return NextResponse.json({error:"Repair not found."},{status:404});
     return NextResponse.json({...r,_id:r._id.toString()});

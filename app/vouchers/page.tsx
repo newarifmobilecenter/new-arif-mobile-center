@@ -2,6 +2,7 @@
 import { SHOP } from "@/lib/shop";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import SearchSelect from "../components/SearchSelect";
 import styles from "../components/formwin.module.css";
 import { printVoucher, shareVoucher, voucherBody, VOUCHER_CSS } from "../../lib/voucherPrint";
 import { notify } from "../../lib/toast";
@@ -153,7 +154,7 @@ export default function Vouchers() {
   }
 
   const showAccount = tab !== "old";
-  const sel = (v: string, set: (x: string) => void, ph: string, opts: any[], fmt: (x: any) => string, key = "_id") => <select className={styles.in} value={v} onChange={(e) => set(e.target.value)}><option value="">{ph}</option>{opts.map((x) => <option key={x[key]} value={x[key]}>{fmt(x)}</option>)}</select>;
+  const sel = (v: string, set: (x: string) => void, ph: string, opts: any[], fmt: (x: any) => string, key = "_id") => <SearchSelect className={styles.in} value={v} onChange={set} emptyLabel={ph} options={opts.map((x) => ({ value: String(x[key]), label: fmt(x) }))} />;
   return <main className={styles.win}>
     <style>{`.vprev{background:#fff;border-radius:8px;padding:6px;overflow:auto;max-height:60vh}${VOUCHER_CSS}`}</style>
     <div className={styles.titlebar}><span>▣ Voucher — {SHOP.name}</span><span><Link href="/">← Dashboard</Link><Link href="/walking-customers">Walking Customers</Link><Link href="/ledger">Customer Ledger</Link><Link href="/accounts">Bank Ledger</Link></span></div>

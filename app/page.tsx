@@ -14,6 +14,7 @@ const allCategories = [
     ["2. Add Customer","Customer ka naam aur contact add karein","/customers"],
     ["3. Change Product Cost","Search karke aik sath kai products ki purchase cost update karein","/product-cost"],
     ["4. Barcode Labels (A4)","Products ke chhote barcode labels A4 par print karein","/barcodes"],
+    ["5. Item History","Ek item kahan se aya, kis ko becha — invoice, date, ledger type ke saath","/item-history"],
   ]},
   { id:"sale", title:"Sale", icon:"🛒", items:[
     ["1. New Sale","POS par nayi sale banayein","/pos"],
@@ -37,6 +38,7 @@ const allCategories = [
     ["Product List","Products, SKU aur prices manage karein","/admin?tab=list"],
     ["Stock Dashboard","Current stock aur stock value dekhein","/stock"],
     ["Stock Report","Maujooda stock dekhein","/stock"],
+    ["Item History","Ek item ki purchase/sale ki poori detail","/item-history"],
     ["Damage / Missing","Toota ya gum item stock se kam karein, nuksan dekhein","/stock/damage"],
   ]},
   { id:"voucher", title:"Voucher", icon:"🧾", items:[

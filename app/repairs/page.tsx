@@ -93,7 +93,7 @@ export default function Repairs() {
         <thead><tr><th>Token</th><th>Date</th><th>Customer</th><th>Mobile</th><th>Fault</th><th>Status</th><th>Total</th><th>Paid</th><th>Remaining</th><th>Expected Ready</th><th></th></tr></thead>
         <tbody>{visible.map((repair) => <tr key={repair._id}>
           <td><Link href={`/repairs/${encodeURIComponent(repair._id)}`} style={{ color: stateColor(repair.status) }}><b>{repair.tokenNo}</b></Link></td><td>{dateTime(repair.receivedAt)}</td>
-          <td><Link href={`/customers/${repair.customerId}`} style={{ color: stateColor(repair.status), fontWeight: 700 }}>{repair.customerName}</Link><br /><small>{repair.customerPhone}</small></td>
+          <td><Link href={`/customers/${repair.customerId}`} style={{ color: stateColor(repair.status), fontWeight: 700 }}>{repair.customerName}{(repair as any).originalName && (repair as any).originalName !== repair.customerName ? ` (${(repair as any).originalName})` : ""}</Link><br /><small>{repair.customerPhone}</small></td>
           <td>{repair.model}</td><td>{repair.fault}</td><td><span className={styles.status} data-status={repair.status}>{repair.status}</span>{repair.remaining > 0 && <span className={styles.dueTag}>PAYMENT DUE</span>}</td>
           <td>Rs. {money(repair.totalBill)}</td><td>Rs. {money(repair.paid)}</td><td>Rs. {money(repair.remaining)}</td><td>{dateTime(repair.expectedReadyAt)}</td><td><Link href={`/repairs/${encodeURIComponent(repair._id)}`}>Open</Link></td>
         </tr>)}</tbody>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import NumInput from "../components/NumInput";
 import { SHOP } from "@/lib/shop";
+import styles from "../purchases/purchaseWin.module.css";
 
 type Cfg = { validDays: number; terms: string; footer: string; showPhone: boolean };
 const DEF: Cfg = { validDays: 7, terms: "Rates sirf mukarrara muddat tak valid hain.\nStock mojood hone par hi sale hogi.\nRates market ke hisab se badal sakte hain.", footer: "Shukriya — hamara intikhab karne ka!", showPhone: true };
@@ -92,57 +93,72 @@ export default function Quotations() {
   const badge: any = { open: "#2563eb", converted: "#16a34a", cancelled: "#6b7280", expired: "#dc2626" };
 
   return (
-    <main className="shell">
+    <main className={styles.page}>
       <style>{`@media print{body *{visibility:hidden}#qprint,#qprint *{visibility:visible}#qprint{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000;padding:14px}.qnoprint{display:none!important}}`}</style>
-      <div className="nav qnoprint"><Link href="/">← Dashboard</Link><Link href="/pos">POS</Link></div>
-      <h1 className="qnoprint">📄 Quotations</h1>
-      <div className="qnoprint" style={{ display: "flex", gap: 8, margin: "8px 0", flexWrap: "wrap" }}>
-        <button className={`btn ${tab === "new" ? "green" : ""}`} onClick={() => setTab("new")}>{editId ? `✎ Edit ${editNo}` : "➕ New Quotation"}</button>
-        <button className={`btn ${tab === "list" ? "green" : ""}`} onClick={() => { setTab("list"); void loadList(); }}>📋 List ({list.length})</button>
-        <button className={`btn ${tab === "setup" ? "green" : ""}`} onClick={() => setTab("setup")}>⚙ Setup</button>
-      </div>
+      <nav className={`${styles.toolbar} qnoprint`}>
+        <Link href="/">← Dashboard</Link><Link href="/pos">🛒 POS</Link>
+        <button type="button" onClick={() => { setTab("new"); }}>{editId ? `✎ Edit ${editNo}` : "➕ New Quotation"}</button>
+        <button type="button" onClick={() => { setTab("list"); void loadList(); }}>📋 Quotation List ({list.length})</button>
+        <button type="button" onClick={() => setTab("setup")}>⚙ Setup</button>
+      </nav>
       {msg && <p className="qnoprint" style={{ margin: "6px 0" }}><b>{msg}</b></p>}
 
       {tab === "new" && <div className="qnoprint">
-        <div className="panel">
-          <div className="grid">
-            <div style={{ position: "relative" }}>
-              <input className="input" value={cq} onChange={(e) => { setCq(e.target.value); setCustName(e.target.value); setCustId(""); }} placeholder="Customer search / ya naam likhein (Cash Quote)" />
-              {custHits.length > 0 && !custId && <div className="panel" style={{ position: "absolute", zIndex: 5, left: 0, right: 0, padding: 4 }}>
-                {custHits.map((c) => <button key={c._id} className="card" style={{ display: "block", width: "100%", textAlign: "left" }} onClick={() => { setCustId(String(c._id)); setCustName(c.name); setCustPhone(c.phone || ""); setCq(c.name); }}>{c.name} {c.phone ? `• ${c.phone}` : ""}</button>)}
-              </div>}
+        {editId && <div className={styles.editBar}><b>✏ EDIT MODE — Quotation {editNo}</b><button type="button" onClick={clearForm}>Cancel Edit</button></div>}
+        <section className={styles.head}>
+          <div className={styles.headBox}>
+            <div className={styles.grid}>
+              <label>Quotation No:<input className={styles.code} value={editNo || "Auto (Q###)"} readOnly /></label>
+              <label style={{ position: "relative" }}>Customer:<input value={cq} onChange={(e) => { setCq(e.target.value); setCustName(e.target.value); setCustId(""); }} placeholder="Customer search ya naam (Cash Quote)" />
+                {custHits.length > 0 && !custId && <div className={styles.results} style={{ position: "absolute", zIndex: 5, left: 0, right: 0, top: "100%" }}>
+                  {custHits.map((c) => <button type="button" key={c._id} onClick={() => { setCustId(String(c._id)); setCustName(c.name); setCustPhone(c.phone || ""); setCq(c.name); }}>{c.name} {c.phone ? `• ${c.phone}` : ""}</button>)}
+                </div>}</label>
+              <label>Phone:<input value={custPhone} onChange={(e) => setCustPhone(e.target.value)} /></label>
+              <label>Remarks:<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
             </div>
-            <input className="input" value={custPhone} onChange={(e) => setCustPhone(e.target.value)} placeholder="Phone (optional)" />
-            <input className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Item search: product / model / SKU" />
-          </div>
-          <div className="grid">
-            {(search.trim() ? shown : products).slice(0, 24).map((x) => (
-              <button className="card" key={x._id} onClick={() => addLine(x)}><b>{x.name}</b><p>{x.model} • Rs. {x.price}</p></button>
-            ))}
-          </div>
-          <button className="btn" onClick={addMisc}>＋ Misc item</button>
-        </div>
-        <div className="panel">
-          <h2 style={{ display: "block" }}>Items</h2>
-          {lines.map((x, i) => (
-            <div className="row" key={i}>
-              <div className="col">{x.name}</div>
-              <NumInput className="input" style={{ maxWidth: 90 }} min="1" value={x.qty} emptyValue={1} onValue={(v) => setLines((a) => a.map((z, j) => (j === i ? { ...z, qty: v } : z)))} />
-              <NumInput className="input" style={{ maxWidth: 130 }} value={x.price} onValue={(v) => setLines((a) => a.map((z, j) => (j === i ? { ...z, price: v } : z)))} />
-              <b style={{ minWidth: 90, textAlign: "right" }}>{money(x.qty * x.price)}</b>
-              <button className="btn" onClick={() => setLines((a) => a.filter((_, j) => j !== i))} title="Line hatayen">✖</button>
+            <div className={styles.grid}>
+              <h2 className={styles.title}>QUOTATION / ESTIMATE</h2>
+              <label>Date:<input value={new Date().toLocaleDateString("en-GB")} readOnly /></label>
+              <label>Valid (din):<input inputMode="numeric" value={validDays} onChange={(e) => setValidDays(Number(e.target.value.replace(/[^\d]/g, "")) || 0)} /></label>
+              <label>Type:<input value="ESTIMATE (stock nahi ghatta)" readOnly /></label>
             </div>
-          ))}
-          {!lines.length && <p>Upar se item chunein.</p>}
-          <div className="grid" style={{ marginTop: 8 }}>
-            <label>Discount (Rs.)<NumInput className="input" value={discount} onValue={(v) => setDiscount(v)} /></label>
-            <label>Valid (din)<NumInput className="input" value={validDays} emptyValue={7} onValue={(v) => setValidDays(v)} /></label>
-            <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Note (optional)" />
           </div>
-          <h2 style={{ display: "block" }}>Total: {money(total)}</h2>
-          <button className="btn green" disabled={busy} onClick={save}>{editId ? "✎ Edit Save" : "💾 Save Quotation"}</button>{" "}
-          {(editId || lines.length > 0) && <button className="btn" onClick={clearForm}>✖ Clear</button>}
-        </div>
+          <div className={styles.barRow}><b>Item Search ──&gt;</b><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="product / model / SKU likhein, phir neeche se click karein" /><button type="button" onClick={addMisc}>＋ Misc item</button></div>
+        </section>
+        <section className={`${styles.gridWrap} ${search.trim() ? styles.split : ""}`}>
+          <div className={styles.scroll}>
+            <table className={styles.tbl}>
+              <thead><tr><th>S#</th><th>Product Name</th><th>Qty</th><th>Rate</th><th>Total</th><th>Del</th></tr></thead>
+              <tbody>{lines.map((x, i) => <tr key={i}>
+                <td>{i + 1}</td>
+                <td><input className={styles.pname} title={x.name} value={x.name} onChange={(e) => setLines((a) => a.map((z, j) => (j === i ? { ...z, name: e.target.value } : z)))} /></td>
+                <td><input value={x.qty} inputMode="numeric" onFocus={(e) => e.target.select()} onChange={(e) => setLines((a) => a.map((z, j) => (j === i ? { ...z, qty: Number(e.target.value.replace(/[^\d]/g, "")) || 0 } : z)))} /></td>
+                <td><input value={x.price} inputMode="decimal" onFocus={(e) => e.target.select()} onChange={(e) => setLines((a) => a.map((z, j) => (j === i ? { ...z, price: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 } : z)))} /></td>
+                <td className={styles.tot}>{money(x.qty * x.price)}</td>
+                <td><button type="button" className={styles.ico} onClick={() => setLines((a) => a.filter((_, j) => j !== i))} title="Line delete">🗑</button></td>
+              </tr>)}
+              {!lines.length && <tr><td colSpan={6} className={styles.dim}>Upar Item Search se item chunein.</td></tr>}</tbody>
+            </table>
+          </div>
+          {search.trim() && <div className={styles.picker}>
+            <table className={styles.tbl}><thead><tr><th>Product Name</th><th>Category</th><th>In Hand</th><th>Retail</th></tr></thead>
+              <tbody>{shown.slice(0, 40).map((x) => <tr key={x._id} className={styles.pickRow} onClick={() => addLine(x)}><td>{x.name}</td><td>{x.category}</td><td>{x.stock ?? 0}</td><td>{money(x.price)}</td></tr>)}
+              {!shown.length && <tr><td colSpan={4} className={styles.dim}>Koi product nahi mila.</td></tr>}</tbody></table>
+          </div>}
+        </section>
+        <section className={styles.bottom}>
+          <div className={styles.status}><i>Status:</i><span>{lines.length}</span><span>{lines.reduce((a, x) => a + Number(x.qty), 0)}</span><small>Items / Total Qty</small></div>
+          <div className={styles.tot2}>
+            <label>Grand Total:<input value={money(sub)} readOnly className={styles.cyan} /></label>
+            <label>Discount (Rs.):<input value={discount || ""} inputMode="decimal" onFocus={(e) => e.target.select()} onChange={(e) => setDiscount(Number(e.target.value.replace(/[^\d.]/g, "")) || 0)} className={styles.yel} /></label>
+            <label>Net Total:<input value={money(total)} readOnly className={styles.cyan} /></label>
+          </div>
+        </section>
+        <footer className={styles.foot}>
+          <button type="button" className={styles.saveBtn} disabled={busy} onClick={save}>💾 {busy ? "Saving…" : editId ? "Edit Save" : "Save Quotation"}</button>
+          {(editId || lines.length > 0) && <button type="button" className={styles.ico} onClick={clearForm}>✖ Clear</button>}
+          <div className={styles.sum}>Items: <b>{lines.length}</b> &nbsp; Net: <b>{money(total)}</b></div>
+        </footer>
       </div>}
 
       {tab === "list" && <div className="panel qnoprint">
