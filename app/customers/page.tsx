@@ -47,7 +47,7 @@ export default function Customers() {
     setF(cur => (cur.code || editId ? cur : { ...cur, code: nextCode(c) }));
     return c;
   };
-  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(); try { if (new URLSearchParams(window.location.search).get("tab") === "list") setTab("list"); } catch {} }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k: keyof F, v: string) => setF(cur => ({ ...cur, [k]: v }));
   const choices = (k: string) => Array.from(new Set([...(BASE[k] || []), ...opts.filter(o => o.type === `cust_${k}`).map(o => t(o.name).trim()), ...cust.map(c => t(c[k]).trim())].filter(Boolean)));
@@ -168,8 +168,9 @@ export default function Customers() {
         </div>
       </div>
       <div className={styles.bar}>
-        <button className={`${styles.ico} ${styles.save}`} onClick={() => void save()} disabled={busy} title="Save (Ctrl+S)">💾</button>
-        <button className={`${styles.ico} ${styles.edit}`} onClick={() => (editId ? void save() : setMsg({ text: "Edit ke liye Search se ya Customer List se customer chunein.", ok: false }))} title="Edit / Update">✎</button>
+        {!editId && <button className={`${styles.ico} ${styles.save}`} style={{ width: "auto", padding: "0 16px" }} onClick={() => void save()} disabled={busy} title="Save (Ctrl+S)">💾 Save</button>}
+        {editId && <button className={`${styles.ico} ${styles.edit}`} style={{ width: "auto", padding: "0 16px" }} onClick={() => void save()} disabled={busy} title="Edit Save (Ctrl+S)">✎ Edit Save</button>}
+        {editId && <button className={styles.ico} style={{ width: "auto", padding: "0 16px" }} onClick={() => reset()} disabled={busy} title="Edit chhor kar naya customer">✖ Cancel</button>}
         {msg && <span className={`${styles.msg} ${msg.ok ? styles.ok : ""}`} role="status">{msg.text}</span>}
       </div>
     </section>}

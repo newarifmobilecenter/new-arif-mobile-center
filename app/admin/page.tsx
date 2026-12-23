@@ -16,7 +16,7 @@ const baseOptions: Record<string, string[]> = {
   bin: ["Main Bin", "Rack A", "Rack B", "Store"], itemType: ["Part", "Accessory", "Phone", "Service", "Tool", "Other"],
   productGroup: ["Mobile Parts", "Accessories", "Phones", "Tools", "Services"], uom: ["PCS", "SET", "BOX", "PAIR", "KG", "OTHER"],
 };
-const tabs = ["New Product", "Opening", "Multi Supplier", "Product List", "Price Level"] as const;
+const tabs = ["New Product", "Multi Supplier", "Product List", "Price Level", "Opening"] as const;
 type Tab = (typeof tabs)[number];
 
 type Form = {
@@ -224,7 +224,7 @@ export default function Admin() {
 
   return <main className={styles.page}>
     <header className={styles.titlebar}><div>▣ <b>New Item - {SHOP.name}</b></div><div className={styles.user}>Product Management</div></header>
-    <nav className={styles.tabs}>{tabs.map(t => <button key={t} className={tab === t ? styles.activeTab : ""} onClick={() => setTab(t)}>{t}</button>)}</nav>
+    <nav className={styles.tabs}>{tabs.filter(t => t !== "Opening" || tab === "Opening").map(t => <button key={t} className={tab === t ? styles.activeTab : ""} onClick={() => setTab(t)}>{t}</button>)}{tab !== "Opening" && <button type="button" style={{ opacity: .45, fontSize: 12, marginLeft: "auto" }} title="Opening stock (advanced)" onClick={() => setTab("Opening")}>⚙ Opening</button>}</nav>
 
     {tab === "New Product" && <>
       <section className={styles.heading}><h1>▣ Product Definition</h1><input type="date" defaultValue={new Date().toISOString().slice(0, 10)} /></section>
@@ -254,11 +254,34 @@ export default function Admin() {
 
     {tab === "Product List" && <section className={styles.listPanel}><div className={styles.listTop}><h2>Product List ({filtered.length})</h2><input placeholder="Search name / code / brand / barcode..." value={search} onChange={e => setSearch(e.target.value)}/><button onClick={() => newProduct()}>＋ New Product</button></div><div className={styles.tableWrap}><table><thead><tr><th>Code</th><th>Barcode</th><th>Product Name</th><th>Category</th><th>Brand Type</th><th>Brand</th><th>Cost</th><th>Retail</th><th>W.Rate</th><th>Qty In Hand</th><th>Action</th></tr></thead><tbody>{filtered.map(p => <tr key={p._id} className={Number(p.stock ?? 0) <= 0 ? styles.zeroStock : ""}><td>{p.code ?? p.sku ?? "-"}</td><td>{p.barcode ?? "-"}</td><td title={p.name}><span>{p.name}</span></td><td>{p.category ?? "-"}</td><td>{p.brandType ?? "-"}</td><td>{p.brand ?? "-"}</td><td>{p.costPrice ?? 0}</td><td>{p.price ?? 0}</td><td>{p.wholesale ?? 0}</td><td>{Number(p.stock ?? 0) <= 0 ? "⚠ 0 (Stock zero)" : p.stock}</td><td><button onClick={() => loadProduct(p)}>Edit</button></td></tr>)}</tbody></table></div><BottomFilter items={products} cat={fCat} setCat={setFCat} bt={fType} setBt={setFType} zero={fZero} setZero={setFZero} shown={filtered.length} /></section>}
 
-    {tab === "Opening" && <section className={styles.simplePanel}><h2>Opening Stock</h2><p className={styles.muted}>Product select karein aur opening quantity set karein.</p><div className={styles.openGrid}>{products.slice(0, 30).map(p => <div className={styles.openCard} key={p._id}><b>{p.name}</b><span>{p.brand} • {p.model}</span><label>Opening Qty<input type="number" defaultValue={p.stock ?? 0} onBlur={async e => { const q = Number(e.target.value || 0); if (q === Number(p.stock ?? 0)) return; if (!window.confirm(`${p.name}: stock ${Number(p.stock ?? 0)} se ${q} kar dein?`)) { e.target.value = String(p.stock ?? 0); return; } await fetch("/api/data", {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({collection:"products",id:String(p._id),openingQty:q,stock:q})}); }}/></label></div>)}</div></section>}
+    {tab === "Opening" && <OpeningPanel products={products} reload={load} />}
 
     {tab === "Multi Supplier" && <section className={styles.simplePanel}><h2>Multi Supplier</h2><p className={styles.muted}>Supplier details product ke saath maintain karne ke liye.</p><div className={styles.supplierGrid}><input placeholder="Supplier Name"/><input placeholder="Supplier Code"/><input placeholder="Purchase Rate" type="number"/><input placeholder="Supplier Item Code"/><button className={styles.save}>＋ Add Supplier</button></div></section>}
 
     {tab === "Price Level" && <section className={styles.simplePanel}><h2>Price Level</h2><p className={styles.muted}>Retail aur wholesale ke saath additional sale levels set karein.</p><div className={styles.levelGrid}>{["Level 0", "Level 1", "Level 2", "Level 3"].map((x,i) => <div className={styles.levelCard} key={x}><b>{x}</b><input placeholder="Price" type="number"/><input placeholder="Discount %" type="number" defaultValue={i === 0 ? 0 : ""}/></div>)}</div></section>}
     {brandManagerOpen && <div className={styles.brandModalBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setBrandManagerOpen(false); }}><section className={styles.brandModal} role="dialog" aria-modal="true" aria-labelledby="brand-manager-title"><header className={styles.brandModalHeader}><h2 id="brand-manager-title">Brand Management</h2><button type="button" onClick={() => setBrandManagerOpen(false)} aria-label="Close">×</button></header><nav className={styles.brandModalTabs}><button type="button" className={brandManagerTab === "new" ? styles.brandModalTabActive : ""} onClick={() => setBrandManagerTab("new")}>1. Enter New Brand</button><button type="button" className={brandManagerTab === "list" ? styles.brandModalTabActive : ""} onClick={() => setBrandManagerTab("list")}>2. Category List</button></nav>{brandManagerTab === "new" ? <div className={styles.brandModalContent}><label className={styles.brandModalField}><span>Category</span><select value={brandCategory} onChange={event => setBrandCategory(event.target.value)}>{choices("category", "").map(category => <option key={category} value={category}>{category}</option>)}</select></label><label className={styles.brandModalField}><span>Brand Name</span><input autoFocus value={brandDraft} onChange={event => setBrandDraft(event.target.value)} placeholder="Enter brand name" /></label><footer className={styles.brandModalActions}><button type="button" onClick={() => setBrandManagerOpen(false)}>Cancel</button><button type="button" className={styles.brandModalSave} onClick={() => void saveBrand()}>Save Brand</button></footer></div> : <div className={styles.brandModalContent}><div className={styles.brandCategoryList}>{choices("category", "").map(category => { const categoryBrands = Array.from(new Set([...options.filter(option => option.type === "brand" && option.category === category).map(option => String(option.name || "").trim()), ...products.filter(product => product.category === category && product.brand).map(product => String(product.brand).trim())].filter(Boolean))).sort((a, b) => a.localeCompare(b)); return <section className={styles.brandCategoryGroup} key={category}><h3>{category}</h3>{categoryBrands.length ? <div className={styles.brandChips}>{categoryBrands.map(name => <button type="button" key={name} onClick={() => chooseBrand(name, category)}>{name}</button>)}</div> : <p>No saved brands</p>}</section>; })}</div></div>}</section></div>}
   </main>;
+}
+
+function OpeningPanel({ products, reload }: { products: any[]; reload: () => Promise<unknown> | void }) {
+  const [q, setQ] = useState("");
+  const [msg, setMsg] = useState("");
+  const list = q.trim() ? searchProducts(products, q).slice(0, 40) : products.slice(0, 20);
+  async function save(p: any, val: string) {
+    const n = Number(val);
+    const old = Number(p.openingQty ?? 0);
+    if (!Number.isFinite(n) || n < 0 || n === old) return;
+    const adj = window.confirm(`Opening ${old} se ${n} kar di jayegi.\n\nOK = maujooda stock mein bhi ${n - old > 0 ? "+" : ""}${n - old} ka farq lagao (sale ka asar bacha rahega).\nCancel = sirf Opening record badlo, stock na chhedo.`);
+    const r = await fetch("/api/stock/opening", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: p._id, openingQty: n, adjustStock: adj }) });
+    const j = await r.json().catch(() => ({}));
+    setMsg(r.ok ? `${p.name}: Opening ${n}${adj ? `, stock ${j.stock}` : ""} save.` : j.error || "Save nahi hua.");
+    await reload();
+  }
+  return <section className={styles.simplePanel}><h2 style={{ display: "block" }}>Opening Stock (advanced)</h2>
+    <p className={styles.muted}>Opening = shuru ka record. Sale se ye kam nahi hota; sirf &quot;Current Stock&quot; kam hota hai.</p>
+    <input placeholder="Item search..." value={q} onChange={e => setQ(e.target.value)} style={{ width: "100%", margin: "6px 0" }} />
+    {msg && <p className={styles.muted}>{msg}</p>}
+    <div className={styles.openGrid}>{list.map(p => <div className={styles.openCard} key={p._id}><b>{p.name}</b><span>{p.brand} • {p.model}</span>
+      <label>Opening Qty<input type="number" key={`${p._id}-${p.openingQty ?? ""}`} defaultValue={p.openingQty ?? ""} placeholder="0" onBlur={e => e.target.value !== "" && void save(p, e.target.value)} /></label>
+      <span>Current Stock: <b>{p.stock ?? 0}</b></span></div>)}</div></section>;
 }

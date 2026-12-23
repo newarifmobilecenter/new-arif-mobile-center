@@ -134,7 +134,7 @@ export default function POS() {
         setLoadError("");
         return Array.isArray(d) ? d : [];
       }).catch(() => { setLoadError("Customers load nahi ho sakay (network)."); return []; }),
-      fetch("/api/data?collection=sales").then((r) => r.json()).then((d:any)=>Array.isArray(d)?d:[]).catch(() => []),
+      fetch("/api/data?collection=sales&limit=5000").then((r) => r.json()).then((d:any)=>Array.isArray(d)?d:[]).catch(() => []),
       fetch("/api/repairs?status=PAYMENT_DUE").then((r) => r.json()).then((d:any)=>Array.isArray(d)?d:[]).catch(() => []),
       fetch("/api/data?collection=purchases&limit=5000").then((r) => r.json()).then((d:any)=>Array.isArray(d)?d.filter((x:any)=>x.kind==="LOCAL"):[]).catch(() => []),
     ]);
@@ -279,8 +279,11 @@ export default function POS() {
   function lastSaleForProduct(productId: string, customerOverride = customer) {
     if (!customerOverride || !productId) return null;
     const customerSales = sales.filter((row) => String(row.customerId || "") === String(customerOverride)).sort((a, b) => new Date(b.createdAt || b.date || 0).getTime() - new Date(a.createdAt || a.date || 0).getTime());
+    const pname = String(products.find((x) => String(x._id) === String(productId))?.name || "").trim().toLowerCase();
     for (const sale of customerSales) {
-      const sold = (sale.items || []).find((entry: any) => String(entry.productId || "") === String(productId));
+      if (sale.status === "cancelled") continue;
+      // productId se; na mile (jaise merge hua product) to naam se
+      const sold = (sale.items || []).find((entry: any) => String(entry.productId || "") === String(productId)) || (pname ? (sale.items || []).find((entry: any) => !entry.isMisc && String(entry.name || "").trim().toLowerCase() === pname) : undefined);
       if (sold) return { price: Number(sold.price || 0), date: sale.date || sale.createdAt };
     }
     return null;
@@ -399,6 +402,14 @@ export default function POS() {
     setTimeout(() => barcodeRef.current?.focus(), 50);
   }
 
+  // Bill ka page band karke usi page par naya khali sale (Link "/pos" same page par kuch nahi karta tha)
+  function startNewSale() {
+    resetSale(); setCustQ(""); setFindInv(""); setPreview(null); setSearchOpen(false); setDoneMode("view");
+    repairParam.current = null;
+    try { if (window.location.search) window.history.replaceState(null, "", "/pos"); } catch {}
+    window.scrollTo(0, 0);
+  }
+
   function makeHeld(): HeldBill {
     return { id: `${Date.now()}`, invoiceNo, createdAt: new Date().toISOString(), customerId: customer, customerName: selectedCustomer?.name || "CASH SALES", items, cashRef };
   }
@@ -431,11 +442,14 @@ export default function POS() {
   function addMiscItem() {
     const name = window.prompt("Misc Item name:");
     if (!name) return;
-    const price = Number(window.prompt("Rate:", "0") || 0);
+    const price = Number(window.prompt("Sale Rate (customer se kitne lene hain):", "0") || 0);
     if (!price) return;
+    const costIn = window.prompt("Cost (aap ko ye item kitne ka para) — profit ke liye:", "0");
+    if (costIn === null) return;
+    const costPrice = Math.max(0, Number(costIn) || 0);
     setItems((old) => [
       ...old,
-      { productId: null, name, qty: 1, price, isMisc: true, barcode: "" },
+      { productId: null, name, qty: 1, price, costPrice, isMisc: true, barcode: "" },
     ]);
   }
 
@@ -558,11 +572,11 @@ export default function POS() {
         {printSize === "a5" && <style>{`@media print{@page{size:A5;margin:10mm}.receipt{width:100%!important;max-width:none!important}}`}</style>}
         <div className="nav no-print">
           <Link href="/">← Dashboard</Link>
-          <Link className="btn green" href="/pos">➕ New Sale</Link>
+          <button className="btn green" onClick={startNewSale}>➕ New Sale</button>
           <button className="btn" onClick={() => window.print()}>🖨 Print Record</button>
           <ShareBtns target=".receipt" name={`Invoice-${done.invoiceNo || "sale"}`} text={billText(done, selectedCustomer?.name)} className="btn" white={false} />
           <Link className="btn" href={`/invoice/${done._id}`}>Invoice Details</Link>
-          <Link className="btn green" href="/pos">New Record</Link>
+          <button className="btn green" onClick={startNewSale}>New Record</button>
         </div>
         {doneMode === "share" && <div className="no-print" style={{ margin: "10px auto", padding: 14, maxWidth: 420, textAlign: "center", border: "1px solid #22d3ee", borderRadius: 12 }}>
           <h2 style={{ margin: "0 0 8px" }}>📲 Bill share karein</h2>

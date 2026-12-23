@@ -22,7 +22,7 @@ const allCategories = [
     ["3. Sales Report by Date","Reports mein date range select karein","/reports"],
     ["4. Sales Report by Category","Reports ke category/item report options kholen","/reports"],
     ["5. Mobile Repair Report","Repair records aur status dekhein","/repairs"],
-    ["6. Customer Sales Report","Customer list se customer ki sales history kholen","/customers"],
+    ["6. Customer Sales Report","Customer list se customer ki sales history kholen","/customers?tab=list"],
     ["Sales History","Purani sales, invoice aur payment dekhein","/sales"],
     ["Sale Return","Returned items aur refund record karein","/sales/returns"],
     ["Quotations","Estimate banayein aur baad mein sale karein","/quotations"],
@@ -54,7 +54,7 @@ const allCategories = [
   { id:"customer", title:"Customer", icon:"👤", items:[
     ["Add / Find Customer","Customer record add ya search karein","/customers"],
     ["Customer Ledger","Customer ka hisaab aur baki dekhein","/ledger"],
-    ["Customer Sales / History","Customer select karke sales aur ledger history dekhein","/customers"],
+    ["Customer Sales / History","Customer select karke sales aur ledger history dekhein","/customers?tab=list"],
   ]},
   { id:"supplier", title:"Supplier", icon:"🤝", items:[
     ["Supplier List","Supplier add karein aur account dekhein","/suppliers"],

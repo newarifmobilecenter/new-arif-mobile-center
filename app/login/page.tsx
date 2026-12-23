@@ -56,7 +56,7 @@ export default function LoginPage() {
       <div className={styles.card}>
         <div className={styles.scene} aria-hidden={false}>
           <svg className={styles.lamp} viewBox="0 0 90 60" aria-hidden="true"><line x1="45" y1="0" x2="45" y2="14" stroke="#9aa7a1" strokeWidth="2" /><path d="M10 52 L30 14 H60 L80 52 Z" fill="#1d2b27" stroke="#9aa7a1" strokeWidth="2" /><ellipse cx="45" cy="52" rx="35" ry="6" fill={lit ? "var(--a)" : "#33413c"} style={{ filter: lit ? "drop-shadow(0 0 10px var(--a))" : "none", transition: "fill .3s" }} /></svg>
-          <button type="button" className={styles.cordBtn} onClick={() => setLit((v) => !v)} aria-label={lit ? "Light band karein" : "Light on karein"} title="Pull the cord"><span /><i /></button>
+          <button type="button" className={styles.cordBtn} onClick={() => setLit((v) => !v)} aria-label={lit ? "Light band karein" : "Light on karein"} title="Toggle lamp light"><span /><i /></button>
           <div className={styles.cone} />
           <div className={styles.glowFloor} />
           <div className={styles.mascot} aria-hidden="true">
@@ -74,7 +74,7 @@ export default function LoginPage() {
         </div>
         <form id="login-form" className={styles.form} onSubmit={submit}>
           <h1 className={styles.rise} style={{ "--d": "1.9s" } as any}>Welcome <b>Back.</b></h1>
-          <p className={`${styles.sub} ${styles.rise}`} style={{ "--d": "2.05s" } as any}>Pull the cord to illuminate your path</p>
+          <p className={`${styles.sub} ${styles.rise}`} style={{ "--d": "2.05s" } as any}>Sign in to manage sales, stock and repairs</p>
           {!ticket ? <>
           <label className={styles.rise} style={{ "--d": "2.2s" } as any} htmlFor="lg-user">Username</label>
           <div className={`${styles.field} ${styles.rise}`} style={{ "--d": "2.3s" } as any}><span className={styles.ico}>👤</span>
