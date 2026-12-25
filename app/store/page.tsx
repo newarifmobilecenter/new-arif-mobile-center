@@ -76,6 +76,7 @@ export default function StorePage() {
       <div className="stTop"><Logo url={data?.shop.logo} /><div style={{ flex: 1 }}><h1>{data?.shop.title || "Online Shop"}</h1><p>{data?.shop.tagline}</p></div>
         {wa && <a className="stWa" href={`https://wa.me/${wa}?text=${encodeURIComponent("Assalam o Alaikum, mujhe rate / availability puchni hai.")}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>}</div>
       {data?.public && <div className="stHi">🌐 Public retail rates · <button className="stOut" style={{ position: "static", marginTop: 6 }} onClick={() => setNeedLogin(true)}>🔑 Customer login (order / apne rates)</button></div>}
+      {data?.customer && <p style={{ margin: "4px 12px" }}><a href="/iphone-panic-analyzer" style={{ fontWeight: 700 }}>📟 iPhone Panic Analyzer</a></p>}
       {data?.customer && <div className="stHi">Assalam o Alaikum, <b>{data.customer.name}</b> {level ? "· Wholesale rates" : "· Aap ke rates"} <button className="stOut" onClick={() => void logout()}>Logout</button></div>}
       {data?.shop.note && <div className="stNote">{data.shop.note}</div>}
       <input className="stSearch" placeholder="🔍 Item search: model ya naam (jaise: tecno spark lcd)" value={q} onChange={(e) => setQ(e.target.value)} />
