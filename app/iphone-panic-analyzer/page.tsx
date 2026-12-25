@@ -17,7 +17,7 @@ export default function PanicAnalyzer() {
   const [report, setReport] = useState<Rep | null>(null);
   const [hist, setHist] = useState<Rep[]>([]);
   const [q, setQ] = useState("");
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [copied, setCopied] = useState(false); const [drag, setDrag] = useState(false);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [copied, setCopied] = useState(false); const [mode, setMode] = useState<"file" | "paste">("file"); const [paste, setPaste] = useState(""); const [drag, setDrag] = useState(false);
   const inp = useRef<HTMLInputElement>(null);
 
   const loadHist = useCallback(async (s = "") => {
@@ -40,14 +40,25 @@ export default function PanicAnalyzer() {
     setErr(""); if (!f) return;
     if (!/\.(ips|txt|log|json)$/i.test(f.name)) return setErr("Sirf .ips ya .txt file chunein.");
     if (f.size > 1_500_000) return setErr("File bohat bari hai (1.5 MB se zyada).");
-    setBusy(true);
+    let text = "";
+    try { text = decodeBytes(new Uint8Array(await f.arrayBuffer())); } catch { return setErr("File padhi nahi ja saki."); }
+    await run(text, f.name);
+    if (inp.current) inp.current.value = "";
+  }
+  async function run(text: string, fileName: string) {
+    setErr(""); setBusy(true);
     try {
-      const text = decodeBytes(new Uint8Array(await f.arrayBuffer()));
-      const r = await fetch("/api/store/panic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, fileName: f.name }) });
+      const r = await fetch("/api/store/panic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, fileName }) });
       const d = await r.json(); if (r.status === 401) { setNeed(true); return; } if (!r.ok) throw new Error(d.error || "Analysis nahi hui.");
       setReport(d); void loadHist();
     } catch (e: any) { setErr(e.message || "Analysis nahi hui."); }
-    setBusy(false); if (inp.current) inp.current.value = "";
+    setBusy(false);
+  }
+  function analyzePasted() {
+    const t = paste.trim();
+    if (!t) return setErr("Pehle panic ka text paste karein.");
+    if (t.length > 1_500_000) return setErr("Text bohat bara hai (1.5 MB se zyada).");
+    void run(t, "Pasted text");
   }
   async function open(id: string) { const r = await fetch(`/api/store/panic?id=${id}`); if (r.ok) { setReport(await r.json()); setTab("new"); window.scrollTo(0, 0); } }
   async function del(id: string) { if (!window.confirm("Ye report delete karein?")) return; await fetch(`/api/store/panic?id=${id}`, { method: "DELETE" }); await loadHist(q); if (report?._id === id) setReport(null); }
@@ -68,13 +79,18 @@ export default function PanicAnalyzer() {
       <nav className="paTabs noprint"><button className={tab === "new" ? "on" : ""} onClick={() => setTab("new")}>🔍 Naya Analysis</button><button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>🗂 History ({hist.length})</button></nav>
 
       {tab === "new" && <>
-        <section className={`paDrop noprint ${drag ? "drag" : ""}`} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void pick(e.dataTransfer.files?.[0]); }} onClick={() => inp.current?.click()}>
+        <div className="paMode noprint"><button className={mode === "file" ? "on" : ""} onClick={() => setMode("file")}>📂 File Upload</button><button className={mode === "paste" ? "on" : ""} onClick={() => setMode("paste")}>📋 Copy / Paste</button></div>
+        {mode === "paste" && <section className="paPaste noprint">
+          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Panic log ka poora text ya sirf panic string yahan paste karein (jaise: panic(cpu 0 caller …): userspace watchdog timeout … Missing sensor(s): Prs0)" rows={9} spellCheck={false} />
+          <div className="paAct"><button className="b1" disabled={busy || !paste.trim()} onClick={analyzePasted}>{busy ? "Analysis ho rahi hai…" : "🔍 Analyze"}</button><button className="b2" onClick={() => { setPaste(""); setErr(""); }}>✖ Clear</button><button className="b2" onClick={async () => { try { setPaste(await navigator.clipboard.readText()); } catch { setErr("Clipboard se paste nahi hua — text par long-press karke paste karein."); } }}>📥 Clipboard se</button></div>
+        </section>}
+        {mode === "file" && <section className={`paDrop noprint ${drag ? "drag" : ""}`} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void pick(e.dataTransfer.files?.[0]); }} onClick={() => inp.current?.click()}>
           <input ref={inp} type="file" accept=".ips,.txt,.log,.json,text/plain" hidden onChange={(e) => void pick(e.target.files?.[0])} />
           <div style={{ fontSize: 40 }}>📂</div>
           <b>{busy ? "Analysis ho rahi hai…" : "Panic file yahan drop karein ya click karke chunein"}</b>
           <small>.ips ya .txt — iPhone: Settings → Privacy → Analytics &amp; Improvements → Analytics Data → panic-full-…</small>
           <small>Asal file save nahi hoti; sirf natija aap ki history mein rehta hai.</small>
-        </section>
+        </section>}
         {err && <p className="paErr noprint">⚠ {err}</p>}
 
         {report && a && <section className="paRep" id="rep">
@@ -123,6 +139,7 @@ const CSS = `
 .pa button{cursor:pointer;border-radius:8px;border:1px solid #2b3a57;background:#15213a;color:#e8eefc;padding:8px 12px;font-size:14px}
 .pa .b1{background:#2563eb;border-color:#2563eb}.paTabs{display:flex;gap:6px;margin-bottom:10px}.paTabs .on{background:#2563eb;border-color:#2563eb}
 .paDrop{border:2px dashed #3a4d75;border-radius:14px;padding:26px 14px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;cursor:pointer;background:#0f1a30}.paDrop.drag{border-color:#22c55e;background:#10261f}.paDrop small{opacity:.65}
+.paMode{display:flex;gap:6px;margin-bottom:8px}.paMode .on{background:#2563eb;border-color:#2563eb}.paPaste textarea{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #2b3a57;background:#0f1a30;color:#e8eefc;font-family:ui-monospace,monospace;font-size:12px}
 .paErr{background:#3b1515;border:1px solid #dc2626;border-radius:8px;padding:8px 10px}
 .paRep{margin-top:14px}.paHead{border:1px solid #2b3a57;border-left:6px solid;border-radius:12px;padding:12px;background:#0f1a30}
 .paGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}.paGrid span{display:flex;flex-direction:column}.paGrid i,.paHead p i{font-style:normal;opacity:.6;font-size:12px}
