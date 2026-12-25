@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import StoreLogin from "../store/StoreLogin";
+import { decodeBytes } from "@/lib/panicEngine";
 
 type Finding = { id: string; title: string; severity: string; confidence: number; evidence: string[]; component: string; flex: string; board: string; checks: string[]; steps: string[] };
 type Rep = { _id: string; fileName: string; modelId: string; modelName: string; os: string; summary: string; level: string; createdAt: string; analysis?: any };
@@ -41,7 +42,7 @@ export default function PanicAnalyzer() {
     if (f.size > 1_500_000) return setErr("File bohat bari hai (1.5 MB se zyada).");
     setBusy(true);
     try {
-      const text = await f.text();
+      const text = decodeBytes(new Uint8Array(await f.arrayBuffer()));
       const r = await fetch("/api/store/panic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, fileName: f.name }) });
       const d = await r.json(); if (r.status === 401) { setNeed(true); return; } if (!r.ok) throw new Error(d.error || "Analysis nahi hui.");
       setReport(d); void loadHist();

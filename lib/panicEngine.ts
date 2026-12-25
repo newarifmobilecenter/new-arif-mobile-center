@@ -25,7 +25,7 @@ const SENSORS: Record<string, { c: number; component: string; flex: string; boar
   tg0b: { c: 85, component: "Battery (temperature / gauge line)", flex: "Battery aur uska connector / battery flex", board: "Battery connector ki i2c (SDA/SCL) lines, gas gauge", checks: ["Original/known-good battery laga kar dobara test karein", "Battery connector ke pins mein mitti, lag ya jalan dekhein", "Battery connector par i2c lines ki continuity/diode reading check karein"], steps: ["Pehle battery badal kar check karein", "Phir bhi aaye to connector reflow/replace aur i2c line ki repair"] },
   tg0v: { c: 80, component: "Battery (temperature / gauge line)", flex: "Battery aur battery connector", board: "Battery i2c / BMS line", checks: ["Known-good battery se test", "Battery connector aur is ke aas paas ki chhoti parts dekhein"], steps: ["Battery badlein", "Na chale to connector aur board line ki repair"] },
   tcal: { c: 45, component: "Temperature calibration data", flex: "Recently badli hui parts (battery / charging flex / screen)", board: "Agar parts pehle se theek hon to board/NAND calibration", checks: ["Kya haal hi mein battery, dock flex ya screen badli gayi?", "Original ya kharab quality ki part to nahi?"], steps: ["Recent parts dobara check karein", "Evidence mile bina board par kaam shuru na karein"] },
-  prs0: { c: 75, component: "Barometer (pressure sensor) IC", flex: "Aam taur par flex nahi, board par laga hota hai", board: "Barometer IC aur uski i2c lines", checks: ["Board par barometer ke aas paas pani/lag ke nishan", "i2c lines ki reading dosre ache board se milayein"], steps: ["Barometer IC / i2c line ki repair (schematic ke mutabiq)"] },
+  prs0: { c: 80, component: "Barometer (pressure sensor)", flex: "Charging port (dock / lightning) flex assembly", board: "Dock flex ka connector aur barometer i2c line", checks: ["Naya/known-good ORIGINAL dock flex laga kar test (kharab aftermarket flex bhi Prs0 missing deta hai)", "Dock flex ke connector (logic board par) mein lag/pani ke nishan", "Dock flex badalne ke baad bhi aaye to connector ki pins aur i2c line check"], steps: ["Dock (charging port) flex replace", "Phir bhi na chale to logic board ka dock connector / barometer line repair"] },
   mic1: { c: 70, component: "Bottom microphone", flex: "Charging port (dock) flex jis par mic hai", board: "Mic ki line/ audio codec side", checks: ["Dock flex badal kar test karein"], steps: ["Dock flex replace; na chale to mic line check"] },
   mic2: { c: 65, component: "Top / rear microphone", flex: "Mic ki flex ya earpiece/ sensor flex (model ke mutabiq)", board: "Mic line", checks: ["Mic wali flex badal kar test karein"], steps: ["Flex replace; phir mic line"] },
   mic3: { c: 60, component: "Extra microphone", flex: "Mic wali flex", board: "Mic line", checks: ["Mic flex badal kar test"], steps: ["Flex replace"] },
@@ -35,8 +35,18 @@ const SENSORS: Record<string, { c: number; component: string; flex: string; boar
 const uniq = (a: string[]) => [...new Set(a)];
 const mk = (f: Partial<Finding> & Pick<Finding, "id" | "title" | "severity" | "confidence">): Finding => ({ evidence: [], component: "", flex: "", board: "", checks: [], steps: [], ...f });
 
+/** Windows/Notepad ki UTF-16 file bytes se sahi text (BOM dekh kar). Browser aur server dono use kar sakte hain. */
+export function decodeBytes(buf: Uint8Array): string {
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf.subarray(2));
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder("utf-16be").decode(buf.subarray(2));
+  const probe = buf.subarray(0, 400); let z = 0; for (const x of probe) if (x === 0) z++;
+  if (probe.length > 8 && z > probe.length / 4) return new TextDecoder(probe[0] === 0 ? "utf-16be" : "utf-16le").decode(buf);
+  return new TextDecoder("utf-8").decode(buf);
+}
+
 export function analyzePanic(raw: string): ParseResult {
-  const text = String(raw ?? "").replace(/^\uFEFF/, "");
+  let text = String(raw ?? "").replace(/^\uFEFF/, "");
+  { const h = text.slice(0, 2000); let z = 0; for (let i = 0; i < h.length; i++) if (h.charCodeAt(i) === 0) z++; if (h.length > 8 && z > h.length / 4) text = text.replace(/[\u0000\uFFFD\uFEFF]/g, ""); } // UTF-16 galat decode hui ho to
   if (!text.trim()) return { ok: false, error: "File khali hai." };
   if (text.length > MAX_BYTES) return { ok: false, error: "File bohat bari hai (1.5 MB se zyada). Sirf panic-full file chunein." };
   if (/\u0000/.test(text.slice(0, 2000))) return { ok: false, error: "Ye text file nahi hai. .ips ya .txt panic file chunein." };
@@ -46,34 +56,42 @@ export function analyzePanic(raw: string): ParseResult {
   try { if (nl > 0) { const h = JSON.parse(text.slice(0, nl)); if (h && typeof h === "object") { header = h; try { body = JSON.parse(text.slice(nl + 1)); } catch { body = null; } } } } catch { /* plain */ }
   if (!header) { try { const w = JSON.parse(text); if (w && typeof w === "object") body = w; } catch { /* plain */ } }
   const panicString = String((body && (body.panicString || body.panic_string)) || "") || text;
-  const hay = `${panicString}\n${text.length < 400000 ? text : text.slice(0, 400000)}`;
+  const whole = `${panicString}\n${text.length < 400000 ? text : text.slice(0, 400000)}`;
 
   const bugType = String(header?.bug_type || body?.bug_type || "");
-  const looksPanic = /panic/i.test(hay) || bugType === "210" || /missing sensor|watchdog timeout|thermalmonitord/i.test(hay);
+  const looksPanic = /panic/i.test(whole) || bugType === "210" || /missing sensor|watchdog timeout|thermalmonitord/i.test(whole);
   if (!looksPanic) return { ok: false, error: "Ye iPhone panic log nahi lagta. 'panic-full-….ips' file (Settings → Privacy → Analytics Data) upload karein." };
 
-  const modelId = String(body?.product || body?.model || (hay.match(/\biPhone\d{1,2},\d{1,2}\b/) || [""])[0] || "");
+  const modelId = String(body?.product || body?.model || (whole.match(/"product"\s*:\s*"(iPhone\d{1,2},\d{1,2})"/) || [])[1] || (whole.match(/\biPhone\d{1,2},\d{1,2}\b/) || [""])[0] || "");
   const modelName = MODELS[modelId] || "";
-  const os = String(header?.os_version || body?.os_version || (hay.match(/iPhone OS [\d.]+(?: \([\w]+\))?/) || [""])[0] || "");
-  const time = String(header?.timestamp || body?.date || body?.timestamp || (hay.match(/\b\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/) || [""])[0] || "");
-  const panickedTask = String((hay.match(/Panicked task [^\n\\]{1,120}/i) || [""])[0]);
+  const os = String(header?.os_version || body?.os_version || (whole.match(/iPhone OS [\d.]+(?: \([\w]+\))?/) || [""])[0] || "");
+  const time = String(header?.timestamp || body?.date || body?.timestamp || (whole.match(/\b\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/) || [""])[0] || "");
+  const panickedTask = String((whole.match(/Panicked task [^\n\\]{1,120}/i) || [""])[0]);
 
+  // Asli panic sirf "Debugger message" se pehle ka hissa hai; uske baad poora system dump (drivers, process list) hota hai jis mein har naam maujood hota hai.
+  const st = Math.max(0, whole.search(/panic\(cpu/i)), en = whole.indexOf("Debugger message", st);
+  const hay = whole.slice(st, en > st ? en : st + 4000);
   const ms = [...hay.matchAll(/missing sensor\(s\):?\s*([^\n\\"]{1,120})/gi)].flatMap((m) => m[1].split(/[\s,;]+/)).map((s) => s.replace(/[^A-Za-z0-9_]/g, "")).filter((s) => s.length >= 2 && s.length <= 12);
   const missingSensors = uniq(ms);
   const has = (re: RegExp) => re.test(hay);
   const m1 = (re: RegExp) => (hay.match(re) || [""])[0].slice(0, 140);
-  const services = uniq([...hay.matchAll(/no successful checkins from ([A-Za-z0-9_.\-]{2,40})/gi)].map((m) => m[1]));
+  const services = uniq([...hay.matchAll(/no successful checkins from ([A-Za-z0-9_.\-]{2,40})/gi), ...hay.matchAll(/service: ([A-Za-z0-9_.\-]{2,40})(?: \([^)\n]*\))?, no successful checkins/gi)].map((m) => m[1]));
   const ind = {
     missingSensor: missingSensors.length > 0, thermalmonitord: has(/thermalmonitord/i), kernelWatchdog: has(/watchdogd|watchdog timeout/i) && !services.length || has(/no checkins from watchdogd/i),
     userspaceWatchdog: services.length > 0, aop: has(/\bAOP\b.{0,20}(NMI|panic|assert|crash)/i), smc: has(/\bSMC\b.{0,12}(panic|assert)/i), i2c: has(/i2c.{0,30}(timeout|error|fail)|timeout.{0,30}i2c/i),
     cpu: has(/(cpu|kernel) (data|instruction) abort|data abort|instruction abort|cpu\d+ ?: ?(?:panic|halt)/i), nand: has(/\bANS\d?\b|NAND|AppleANS|ans2/i), ram: has(/dram|ecc (error|fault)|bad memory|memory (corrupt|error)/i),
-    baseband: has(/baseband|AppleBaseband|bbpmu|CP crash/i), wifi: has(/AppleBCMWLAN|wlan.{0,20}(panic|assert|crash)|wifid/i), pmu: has(/SPMI|PMIC|\bPMU\b|AppleARMPMU/i), display: has(/\bDCP\b|AppleCLCD|mipi|dispext|AppleMobileDispH/i),
+    baseband: has(/baseband|AppleBaseband|bbpmu|CP crash/i), wifi: has(/AppleBCMWLAN|wlan.{0,20}(panic|assert|crash)/i), pmu: has(/SPMI|PMIC|\bPMU\b|AppleARMPMU/i), display: has(/\bDCP\b|AppleCLCD|mipi|dispext|AppleMobileDispH/i),
     charging: has(/tristar|hydra|AppleHPM|Apple(Tigris|Tristar)/i), camera: has(/AppleH\d+CamIn|AppleISP|\bISP\b.{0,15}(panic|timeout)/i), sleepWake: has(/sleep\/?wake (failure|timeout)|wake failure/i),
   };
 
   const F: Finding[] = [];
   for (const s of missingSensors) {
-    const k = SENSORS[s.toLowerCase()];
+    let k = SENSORS[s.toLowerCase()];
+    if (k && s.toLowerCase() === "prs0") {
+      const mm = /^iPhone(\d+),/.exec(modelId); const gen = mm ? Number(mm[1]) : 0;
+      if (gen >= 13) k = { ...k, c: 65, flex: "Barometer vent / uski flex (model ke mutabiq alag; dock flex ya auxiliary/sensor board)", component: "Barometer (pressure sensor) — pani ya vent kharab hone se aksar fail hota hai", checks: ["Pani lagne ka history / vent seal dekhein", "Model ke mutabiq barometer wali part badal kar test"], steps: ["Related flex/ auxiliary part replace; phir connector/ line"] };
+      else if (gen >= 9 && gen <= 10 && !/^iPhone10,(3|6)$/.test(modelId)) k = { ...k, c: 65, flex: "Dock flex ya board par barometer (7/8 par dono mumkin)", checks: ["Dock flex badal kar test", ...k.checks.slice(1)] };
+    }
     if (k) F.push(mk({ id: `sensor-${s}`, title: `Missing sensor: ${s}`, severity: k.c >= 70 ? "high" : "medium", confidence: k.c, evidence: [m1(/missing sensor\(s\):?[^\n\\"]{1,100}/i)], component: k.component, flex: k.flex, board: k.board, checks: k.checks, steps: k.steps }));
     else F.push(mk({ id: `sensor-${s}`, title: `Missing sensor: ${s} (database mein nahi)`, severity: "medium", confidence: 35, evidence: [`missing sensor(s): ${s}`], component: "Is sensor ka naam database mein nahi — model ke schematic/forum mein '" + s + "' search karein", flex: "Sensor se judi flex dekhein", board: "Related i2c / sensor line", checks: ["Sensor ka naam + iPhone model search karein", "Haal hi mein badli parts check karein"], steps: ["Pehle flex/parts badal kar test; phir board line"] }));
   }
