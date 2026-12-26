@@ -14,7 +14,7 @@ const brands = ["Infinix", "Tecno", "Itel", "Vivo", "Oppo", "Realme", "OnePlus",
 const baseOptions: Record<string, string[]> = {
   category: cats, brand: brands, brandType: ["Phone", "Parts", "Accessories", "Other"],
   bin: ["Main Bin", "Rack A", "Rack B", "Store"], itemType: ["Part", "Accessory", "Phone", "Service", "Tool", "Other"],
-  productGroup: ["Mobile Parts", "Accessories", "Phones", "Tools", "Services"], uom: ["PCS", "SET", "BOX", "PAIR", "KG", "OTHER"],
+  productGroup: ["Mobile Parts", "Accessories", "Phones", "Tools", "Services"], uom: ["PCS", "SET", "BOX", "PAIR", "KG", "OTHER"], branch: ["Main Branch"],
 };
 const tabs = ["New Product", "Multi Supplier", "Product List", "Price Level", "Opening"] as const;
 type Tab = (typeof tabs)[number];
@@ -57,13 +57,10 @@ export default function Admin() {
   const [selectedId, setSelectedId] = useState<string>("");
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
-  const [brandManagerOpen, setBrandManagerOpen] = useState(false);
-  const [brandManagerTab, setBrandManagerTab] = useState<"new" | "list">("new");
+  const [mgr, setMgr] = useState<{ type: string; label: string } | null>(null);
   // Fields the user changed by hand are not auto-filled again from the product name.
   const touched = useRef<Record<string, boolean>>({});
   const rules: AutoRule[] = useMemo(() => { const saved = options.find(o => o.type === AUTO_RULES_TYPE); return Array.isArray(saved?.rules) && saved.rules.length ? withNewDefaults(saved.rules) : DEFAULT_RULES; }, [options]);
-  const [brandDraft, setBrandDraft] = useState("");
-  const [brandCategory, setBrandCategory] = useState(cats[0]);
 
   const load = async () => {
     const [p, o] = await Promise.all([
@@ -126,45 +123,8 @@ export default function Admin() {
     });
   }
 
-  async function addOption(type: string, label: string) {
-    if (type === "brand") {
-      setBrandDraft("");
-      setBrandCategory(form.category);
-      setBrandManagerTab("new");
-      setBrandManagerOpen(true);
-      return;
-    }
-    const name = window.prompt(`Naya ${label} name likhein:`)?.trim();
-    if (!name) return;
-    const category = type === "category" ? "" : form.category;
-    if (choices(type, category).some(value => value.toLowerCase() === name.toLowerCase())) {
-      window.alert(`${label} pehle se list mein mojood hai.`);
-      return;
-    }
-    const response = await fetch("/api/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "productOptions", type, name, category }) });
-    if (!response.ok) { window.alert(`${label} save nahi hua.`); return; }
-    await load();
-    if (type === "category") setForm(f => ({ ...f, category: name, brand: "", brandType: "" }));
-    else if (type === "brand") setForm(f => ({ ...f, brand: name }));
-    else if (type === "brandType") setForm(f => ({ ...f, brandType: name }));
-    else setForm(f => ({ ...f, [type]: name }));
-  }
-
-  async function saveBrand() {
-    const name = brandDraft.trim();
-    if (!name) { window.alert("Brand ka naam likhein."); return; }
-    const exists = options.some(option => option.type === "brand" && option.category === brandCategory && String(option.name || "").trim().toLowerCase() === name.toLowerCase());
-    if (exists) { window.alert("Yeh brand is category mein pehle se mojood hai."); return; }
-    const response = await fetch("/api/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "productOptions", type: "brand", name, category: brandCategory }) });
-    if (!response.ok) { window.alert("Brand save nahi hua."); return; }
-    await load();
-    setForm(f => ({ ...f, category: brandCategory, brand: name }));
-    setBrandManagerOpen(false);
-  }
-
-  function chooseBrand(name: string, category: string) {
-    setForm(f => ({ ...f, category, brand: name }));
-    setBrandManagerOpen(false);
+  function addOption(type: string, label: string) {
+    setMgr({ type, label });
   }
 
   function updateField(k: keyof Form, value: string) {
@@ -244,7 +204,7 @@ export default function Admin() {
         <div className={styles.right}>
           <div className={styles.two}><Field label="Cost" value={form.costPrice} onChange={v => updateField("costPrice", v)} type="number"/><Field label="Retail" value={form.price} onChange={v => updateField("price", v)} type="number"/></div>
           <Field label="W.Rate" value={form.wholesale} onChange={v => updateField("wholesale", v)} type="number"/>
-          <div className={styles.branchBox}><Field label="Branch Code" value={form.branch} onChange={v => updateField("branch", v)}/><Field label="Open Qty" value={form.openingQty} onChange={v => updateField("openingQty", v)} type="number"/></div>
+          <div className={styles.branchBox}><SelectWithN label="Branch Code" value={form.branch} options={choices("branch", "")} onChange={v => updateField("branch", v)} onAdd={() => addOption("branch", "Branch")}/><Field label="Open Qty" value={form.openingQty} onChange={v => updateField("openingQty", v)} type="number"/></div>
           <Field label="SKU / Part No" value={form.sku} onChange={v => updateField("sku", v)} />
           <Field label="Warranty Days" value={form.warrantyDays} onChange={v => updateField("warrantyDays", v)} type="number" />
         </div>
@@ -259,7 +219,10 @@ export default function Admin() {
     {tab === "Multi Supplier" && <section className={styles.simplePanel}><h2>Multi Supplier</h2><p className={styles.muted}>Supplier details product ke saath maintain karne ke liye.</p><div className={styles.supplierGrid}><input placeholder="Supplier Name"/><input placeholder="Supplier Code"/><input placeholder="Purchase Rate" type="number"/><input placeholder="Supplier Item Code"/><button className={styles.save}>＋ Add Supplier</button></div></section>}
 
     {tab === "Price Level" && <section className={styles.simplePanel}><h2>Price Level</h2><p className={styles.muted}>Retail aur wholesale ke saath additional sale levels set karein.</p><div className={styles.levelGrid}>{["Level 0", "Level 1", "Level 2", "Level 3"].map((x,i) => <div className={styles.levelCard} key={x}><b>{x}</b><input placeholder="Price" type="number"/><input placeholder="Discount %" type="number" defaultValue={i === 0 ? 0 : ""}/></div>)}</div></section>}
-    {brandManagerOpen && <div className={styles.brandModalBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setBrandManagerOpen(false); }}><section className={styles.brandModal} role="dialog" aria-modal="true" aria-labelledby="brand-manager-title"><header className={styles.brandModalHeader}><h2 id="brand-manager-title">Brand Management</h2><button type="button" onClick={() => setBrandManagerOpen(false)} aria-label="Close">×</button></header><nav className={styles.brandModalTabs}><button type="button" className={brandManagerTab === "new" ? styles.brandModalTabActive : ""} onClick={() => setBrandManagerTab("new")}>1. Enter New Brand</button><button type="button" className={brandManagerTab === "list" ? styles.brandModalTabActive : ""} onClick={() => setBrandManagerTab("list")}>2. Category List</button></nav>{brandManagerTab === "new" ? <div className={styles.brandModalContent}><label className={styles.brandModalField}><span>Category</span><select value={brandCategory} onChange={event => setBrandCategory(event.target.value)}>{choices("category", "").map(category => <option key={category} value={category}>{category}</option>)}</select></label><label className={styles.brandModalField}><span>Brand Name</span><input autoFocus value={brandDraft} onChange={event => setBrandDraft(event.target.value)} placeholder="Enter brand name" /></label><footer className={styles.brandModalActions}><button type="button" onClick={() => setBrandManagerOpen(false)}>Cancel</button><button type="button" className={styles.brandModalSave} onClick={() => void saveBrand()}>Save Brand</button></footer></div> : <div className={styles.brandModalContent}><div className={styles.brandCategoryList}>{choices("category", "").map(category => { const categoryBrands = Array.from(new Set([...options.filter(option => option.type === "brand" && option.category === category).map(option => String(option.name || "").trim()), ...products.filter(product => product.category === category && product.brand).map(product => String(product.brand).trim())].filter(Boolean))).sort((a, b) => a.localeCompare(b)); return <section className={styles.brandCategoryGroup} key={category}><h3>{category}</h3>{categoryBrands.length ? <div className={styles.brandChips}>{categoryBrands.map(name => <button type="button" key={name} onClick={() => chooseBrand(name, category)}>{name}</button>)}</div> : <p>No saved brands</p>}</section>; })}</div></div>}</section></div>}
+    {mgr && <OptionManager type={mgr.type} label={mgr.label} options={options} products={products} categories={choices("category", "")} initialCategory={form.category}
+      existing={(t, c) => choices(t, c)}
+      onClose={() => setMgr(null)} reload={load}
+      onPick={(name, category) => { setForm(f => mgr.type === "category" ? { ...f, category: name, brand: "", brandType: "" } : { ...f, ...(category && mgr.type === "brand" ? { category } : {}), [mgr.type === "branch" ? "branch" : mgr.type]: name }); setMgr(null); }} />}
   </main>;
 }
 
@@ -284,4 +247,103 @@ function OpeningPanel({ products, reload }: { products: any[]; reload: () => Pro
     <div className={styles.openGrid}>{list.map(p => <div className={styles.openCard} key={p._id}><b>{p.name}</b><span>{p.brand} • {p.model}</span>
       <label>Opening Qty<input type="number" key={`${p._id}-${p.openingQty ?? ""}`} defaultValue={p.openingQty ?? ""} placeholder="0" onBlur={e => e.target.value !== "" && void save(p, e.target.value)} /></label>
       <span>Current Stock: <b>{p.stock ?? 0}</b></span></div>)}</div></section>;
+}
+
+/** Make/Brand, Category, Brand Type, Bin, Item Type, Product Group, UOM, Branch — sab ke liye ek jaisa manager:
+    1. Enter New (naya add)   2. List (galat naam ✎ Rename / 🗑 Delete / ✔ Select). */
+function OptionManager({ type, label, options, products, categories, initialCategory, existing, onClose, onPick, reload }: {
+  type: string; label: string; options: any[]; products: any[]; categories: string[]; initialCategory: string;
+  existing: (type: string, category: string) => string[]; onClose: () => void; onPick: (name: string, category: string) => void; reload: () => Promise<unknown> | void;
+}) {
+  const scoped = type !== "category" && type !== "branch";
+  const [tab, setTab] = useState<"new" | "list">("new");
+  const [cat, setCat] = useState(initialCategory || categories[0] || "");
+  const [draft, setDraft] = useState("");
+  const [q, setQ] = useState("");
+  const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null);
+  const [edit, setEdit] = useState<{ key: string; val: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const field = type === "branch" ? "branch" : type;
+
+  const groups = useMemo(() => {
+    const g = new Map<string, Map<string, number>>();
+    const add = (c: string, n: string, cnt: number) => { if (!n) return; const m = g.get(c) || new Map<string, number>(); m.set(n, (m.get(n) || 0) + cnt); g.set(c, m); };
+    for (const o of options) if (o.type === type) add(scoped ? String(o.category || "").trim() : "", String(o.name || "").trim(), 0);
+    for (const p of products) { const v = String(p[field] ?? "").trim(); if (v) add(scoped ? String(p.category || "").trim() : "", v, 1); }
+    const needle = q.trim().toLowerCase();
+    return [...g.entries()].map(([c, m]) => ({ cat: c, items: [...m.entries()].filter(([n]) => !needle || n.toLowerCase().includes(needle) || c.toLowerCase().includes(needle)).sort((a, b) => a[0].localeCompare(b[0])) }))
+      .filter(x => x.items.length).sort((a, b) => a.cat.localeCompare(b.cat));
+  }, [options, products, type, scoped, field, q]);
+
+  async function create(keepOpen: boolean) {
+    const name = draft.trim();
+    if (!name) { setMsg({ t: `${label} ka naam likhein.`, ok: false }); return; }
+    if (scoped && !cat) { setMsg({ t: "Pehle category chunein.", ok: false }); return; }
+    if (existing(type, scoped ? cat : "").some(v => v.toLowerCase() === name.toLowerCase())) { setMsg({ t: `"${name}" ${scoped ? "is category mein" : "pehle se"} mojood hai. List tab mein jaa kar dekh lein ya Rename karein.`, ok: false }); return; }
+    setBusy(true);
+    const r = await fetch("/api/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "productOptions", type, name, category: scoped ? cat : "" }) });
+    setBusy(false);
+    if (!r.ok) { setMsg({ t: `${label} save nahi hua.`, ok: false }); return; }
+    await reload();
+    if (keepOpen) { setDraft(""); setMsg({ t: `✔ "${name}" add ho gaya. Agla naam likhein.`, ok: true }); } else onPick(name, scoped ? cat : "");
+  }
+  async function call(action: "rename" | "delete", c: string, name: string, to?: string) {
+    setBusy(true);
+    const r = await fetch("/api/options", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, type, name, category: scoped ? c : "", to }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { setMsg({ t: j.error || "Change nahi hua.", ok: false }); return false; }
+    await reload();
+    setMsg({ t: action === "delete" ? `✔ "${name}" delete ho gaya.` : `✔ "${name}" → "${to}"${j.products ? ` (${j.products} product(s) bhi badal gaye)` : ""}${j.merged ? " — pehle se maujood naam mein merge ho gaya" : ""}.`, ok: true });
+    return true;
+  }
+
+  const inp: React.CSSProperties = { width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 8, border: "1px solid #1d5f93", background: "#04101f", color: "#e5ecff", fontSize: 16 };
+  const how = type === "brand"
+    ? "Kaise karein: 1) Category chunein (jis cheez ka brand hai, jaise Displays / LCD). 2) Brand ka naam likhein. 3) Save dabayein — brand us category mein add ho kar form mein select ho jayega."
+    : scoped ? `Kaise karein: 1) Category chunein. 2) ${label} ka naam likhein. 3) Save dabayein.` : `Kaise karein: ${label} ka naam likhein aur Save dabayein.`;
+
+  return <div className={styles.brandModalBackdrop} role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className={styles.brandModal} role="dialog" aria-modal="true" style={{ maxHeight: "86vh", overflow: "auto" }}>
+      <header className={styles.brandModalHeader}><h2>{label} Management</h2><button type="button" onClick={onClose} aria-label="Close">×</button></header>
+      <nav className={styles.brandModalTabs}>
+        <button type="button" className={tab === "new" ? styles.brandModalTabActive : ""} onClick={() => { setTab("new"); setMsg(null); }}>1. Enter New {label}</button>
+        <button type="button" className={tab === "list" ? styles.brandModalTabActive : ""} onClick={() => { setTab("list"); setMsg(null); }}>2. {label} List / Edit</button>
+      </nav>
+      <div className={styles.brandModalContent}>
+        {msg && <p style={{ margin: "0 0 8px", padding: "8px 10px", borderRadius: 8, background: msg.ok ? "#0f2e1d" : "#3b1515", color: msg.ok ? "#86efac" : "#fca5a5", border: `1px solid ${msg.ok ? "#16a34a" : "#dc2626"}` }}>{msg.t}</p>}
+        {tab === "new" && <>
+          <p style={{ margin: "0 0 10px", opacity: .8, fontSize: 13 }}>{how}</p>
+          {scoped && <label className={styles.brandModalField}><span>Category</span><SearchSelect className="" style={{ width: "100%" }} value={cat} onChange={setCat} options={categories} emptyLabel="— Category chunein —" /></label>}
+          <label className={styles.brandModalField}><span>{label} Name</span><input autoFocus value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void create(false); }} placeholder={`Enter ${label.toLowerCase()} name`} /></label>
+          {draft.trim() && (() => { const near = existing(type, scoped ? cat : "").filter(v => v.toLowerCase().includes(draft.trim().toLowerCase())).slice(0, 6); return near.length ? <p style={{ fontSize: 13, opacity: .85 }}>Milte julte pehle se hain: {near.map(n => <b key={n} style={{ marginRight: 8 }}>{n}</b>)}</p> : null; })()}
+          <footer className={styles.brandModalActions}>
+            <button type="button" onClick={onClose}>Cancel</button>
+            <button type="button" disabled={busy} onClick={() => void create(true)}>Save + Naya</button>
+            <button type="button" className={styles.brandModalSave} disabled={busy} onClick={() => void create(false)}>Save {label}</button>
+          </footer>
+        </>}
+        {tab === "list" && <>
+          <p style={{ margin: "0 0 8px", opacity: .8, fontSize: 13 }}>Galat likha ho to <b>✎ Rename</b> dabayein — us naam ke sab products bhi naye naam par aa jayenge. Naya naam kisi maujood naam jaisa rakhein to dono <b>merge</b> ho jayenge. <b>✔ Select</b> form mein chun leta hai.</p>
+          <input style={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 Search…" />
+          {groups.map(gr => <section key={gr.cat || "all"} style={{ margin: "10px 0", border: "1px solid #1d5f93", borderRadius: 10, padding: 8 }}>
+            {scoped && <h3 style={{ margin: "0 0 6px", fontSize: 14, color: "#7dd3fc" }}>{gr.cat || "(Bina category)"}</h3>}
+            {gr.items.map(([name, cnt]) => { const key = `${gr.cat}|${name}`; const editing = edit?.key === key; return <div key={key} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "5px 0", borderTop: "1px solid #123" }}>
+              {editing ? <>
+                <input style={{ ...inp, flex: "1 1 160px", padding: "6px 8px" }} autoFocus value={edit!.val} onChange={e => setEdit({ key, val: e.target.value })} onKeyDown={e => { if (e.key === "Enter") void call("rename", gr.cat, name, edit!.val.trim()).then(ok => ok && setEdit(null)); if (e.key === "Escape") setEdit(null); }} />
+                <button type="button" disabled={busy} onClick={() => void call("rename", gr.cat, name, edit!.val.trim()).then(ok => ok && setEdit(null))}>💾 Save</button>
+                <button type="button" onClick={() => setEdit(null)}>✖</button>
+              </> : <>
+                <span style={{ flex: "1 1 140px", wordBreak: "break-word" }}><b>{name}</b> <small style={{ opacity: .65 }}>({cnt} product{cnt === 1 ? "" : "s"})</small></span>
+                <button type="button" onClick={() => onPick(name, gr.cat)}>✔ Select</button>
+                <button type="button" onClick={() => { setEdit({ key, val: name }); setMsg(null); }}>✎ Rename</button>
+                <button type="button" disabled={busy} onClick={() => { if (window.confirm(`"${name}" delete karein?`)) void call("delete", gr.cat, name); }}>🗑</button>
+              </>}
+            </div>; })}
+          </section>)}
+          {!groups.length && <p>Koi {label.toLowerCase()} nahi mila.</p>}
+        </>}
+      </div>
+    </section>
+  </div>;
 }

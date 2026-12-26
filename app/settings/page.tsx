@@ -33,6 +33,8 @@ export default function Settings() {
   const [newCat, setNewCat] = useState<string[]>([]);
   const [testName, setTestName] = useState("");
   const [brandRules, setBrandRules] = useState<BrandRule[]>([]);
+  // Auto Select Rules ke dropdowns (Brand / Brand Type / Product Group / Item Type): maujooda options + products se
+  const [lists, setLists] = useState<Record<string, string[]>>({});
   const [brandRuleId, setBrandRuleId] = useState("");
   const [brandNames, setBrandNames] = useState<string[]>([]);
   const [brandMsg, setBrandMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -62,6 +64,8 @@ export default function Settings() {
       if (saved) { setRuleId(String(saved._id)); if (Array.isArray(saved.rules) && saved.rules.length) setRules(withNewDefaults(saved.rules)); }
       const bs = o.find((x: any) => x.type === BRAND_RULES_TYPE);
       if (bs) setBrandRuleId(String(bs._id));
+      const fromOpts = (t: string) => o.filter((x: any) => x.type === t).map((x: any) => String(x.name || "").trim()).filter(Boolean);
+      setLists({ brand: fromOpts("brand"), brandType: fromOpts("brandType"), productGroup: fromOpts("productGroup"), itemType: fromOpts("itemType") });
       const optBrands = o.filter((x: any) => x.type === "brand").map((x: any) => String(x.name || "").trim()).filter(Boolean);
       setBrandNames(optBrands);
       // Pehle se maujood brands (Samsung, Vivo waghera + products/options wale) bhi list mein dikhayein, taake keywords manual set ho saken.
@@ -74,7 +78,7 @@ export default function Settings() {
         setBrandRules([...saved, ...extra]);
       };
       merge([]);
-      fetch("/api/data?collection=products&limit=20000", { cache: "no-store" }).then(arr).then((prods: any[]) => { merge(prods); setCats(cur => Array.from(new Set([...cur, ...prods.map(p => String(p.category || "").trim())])).filter(Boolean)); }).catch(() => {});
+      fetch("/api/data?collection=products&limit=20000", { cache: "no-store" }).then(arr).then((prods: any[]) => { merge(prods); setLists(cur => { const nx = { ...cur }; for (const t of ["brand", "brandType", "productGroup", "itemType"]) nx[t] = [...(cur[t] || []), ...prods.map((p: any) => String(p[t] || "").trim()).filter(Boolean)]; return nx; }); setCats(cur => Array.from(new Set([...cur, ...prods.map(p => String(p.category || "").trim())])).filter(Boolean)); }).catch(() => {});
       setCats(Array.from(new Set(o.filter((x: any) => x.type === "category").map((x: any) => String(x.name || "")))).filter(Boolean) as string[]);
     }).catch(() => {});
   }, []);
@@ -208,10 +212,12 @@ export default function Settings() {
                 </select>
                 {custom && <input className="input" style={{ marginTop: 6 }} value={r.category} onChange={e => upd(r.id, { category: e.target.value })} placeholder="Nayi category ka naam" />}
               </label>
-              <label>Brand (optional)<input className="input" value={r.brand} onChange={e => upd(r.id, { brand: e.target.value })} /></label>
-              <label>Brand Type<input className="input" value={r.brandType} onChange={e => upd(r.id, { brandType: e.target.value })} /></label>
-              <label>Product Group<input className="input" value={r.productGroup} onChange={e => upd(r.id, { productGroup: e.target.value })} /></label>
-              <label>Item Type<input className="input" value={r.itemType} onChange={e => upd(r.id, { itemType: e.target.value })} /></label>
+              {(["brand", "brandType", "productGroup", "itemType"] as const).map(f => {
+                const base: Record<string, string[]> = { brand: DEFAULT_BRANDS, brandType: ["Phone", "Parts", "Accessories", "Other"], productGroup: ["Mobile Parts", "Accessories", "Phones", "Tools", "Services"], itemType: ["Part", "Accessory", "Phone", "Service", "Tool", "Other"] };
+                const opts = Array.from(new Set([...(base[f] || []), ...(lists[f] || []), ...rules.map(x => String((x as any)[f] || "").trim()), String((r as any)[f] || "").trim()].filter(Boolean))).sort((a, b) => a.localeCompare(b));
+                const nm = ({ brand: "Brand (optional)", brandType: "Brand Type", productGroup: "Product Group", itemType: "Item Type" } as const)[f];
+                return <label key={f}>{nm}<SearchSelect className="input" style={{ width: "100%" }} value={String((r as any)[f] || "")} onChange={v => upd(r.id, { [f]: v } as any)} options={opts} emptyLabel={f === "brand" ? "— koi brand nahi (optional) —" : "— chunein —"} /></label>;
+              })}
             </div>;
           })}
         </div>
