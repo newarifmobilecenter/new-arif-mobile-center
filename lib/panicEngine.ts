@@ -48,7 +48,7 @@ export function analyzePanic(raw: string): ParseResult {
   let text = String(raw ?? "").replace(/^\uFEFF/, "");
   { const h = text.slice(0, 2000); let z = 0; for (let i = 0; i < h.length; i++) if (h.charCodeAt(i) === 0) z++; if (h.length > 8 && z > h.length / 4) text = text.replace(/[\u0000\uFFFD\uFEFF]/g, ""); } // UTF-16 galat decode hui ho to
   if (!text.trim()) return { ok: false, error: "File khali hai." };
-  if (text.length > MAX_BYTES) return { ok: false, error: "File bohat bari hai (1.5 MB se zyada). Sirf panic-full file chunein." };
+  if (text.length > MAX_BYTES) text = text.slice(0, MAX_BYTES); // asli panic shuru mein hota hai; baqi system dump hai
   if (/\u0000/.test(text.slice(0, 2000))) return { ok: false, error: "Ye text file nahi hai. .ips ya .txt panic file chunein." };
 
   let header: any = null, body: any = null;

@@ -80,6 +80,8 @@ export default function POS() {
   const [hlp, setHlp] = useState(0);
   const [printSize, setPrintSize] = useState("");
   const [editId, setEditId] = useState("");
+  const editIdRef = useRef("");
+  editIdRef.current = editId;
   const editLoaded = useRef(false);
   const [barcode, setBarcode] = useState("");
   const [search, setSearch] = useState("");
@@ -157,10 +159,14 @@ export default function POS() {
   useEffect(() => {
     void load();
     void fetchNextInvoice().then((n) => setInvoiceNo((cur) => cur || n));
+    // Dusre user ke bill bana lene par ye number purana ho jata hai — har 15 second / screen par wapas aane par taza karte raho
+    const tick = () => { if (!document.hidden && !editIdRef.current) void fetchNextInvoice().then((n) => n && setInvoiceNo((cur) => (editIdRef.current ? cur : n))); };
+    const iv = window.setInterval(tick, 15000); window.addEventListener("focus", tick);
     try {
       const raw = localStorage.getItem("new-arif-held-bills");
       if (raw) setHeldBills(JSON.parse(raw));
     } catch {}
+    return () => { window.clearInterval(iv); window.removeEventListener("focus", tick); };
   }, []);
 
   function applySale(sale: any) {
@@ -549,6 +555,7 @@ export default function POS() {
     });
     const saved = await response.json();
     if (!response.ok) return alert(saved.error || "Sale failed");
+    if (saved.invoiceNotice) alert(`⚠ ${saved.invoiceNotice}`);
     if (quoteId.current && !editId) { const qid = quoteId.current; quoteId.current = null; void fetch("/api/data", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "quotations", id: qid, status: "converted", saleInvoiceNo: saved.invoiceNo || sale.invoiceNo || "" }) }).catch(() => {}); }
 
     const doneObj = editId ? { ...sale, ...saved, invoiceNo: saved.invoiceNo || sale.invoiceNo } : { ...sale, ...saved };

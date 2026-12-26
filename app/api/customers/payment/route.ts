@@ -8,8 +8,10 @@ import {createVoucher} from "@/lib/vouchers";
 export async function POST(req:NextRequest){
  const session=await getSession(); if(!session)return NextResponse.json({error:"Login required."},{status:401});
  try{
-  const b=await req.json(); const customerId=String(b.customerId||""), amount=Number(b.amount),paymentMethod=String(b.paymentMethod||"Cash");
-  if(!ObjectId.isValid(customerId)||!Number.isFinite(amount)||amount<=0)return NextResponse.json({error:"Valid customer and payment amount are required."},{status:400});
+  const b=await req.json(); const customerId=String(b.customerId||""), cash=Number(b.amount||0), disc=Math.max(0,Number(b.discount)||0), paymentMethod=String(b.paymentMethod||"Cash");
+  // Discount: customer ka baqi (cash + discount) se kam hota hai, lekin cash sirf "amount" aata hai; discount profit mein se minus hota hai.
+  const amount=Math.round((cash+disc+Number.EPSILON)*100)/100;
+  if(!ObjectId.isValid(customerId)||!Number.isFinite(cash)||cash<0||!Number.isFinite(amount)||amount<=0)return NextResponse.json({error:"Valid customer and payment amount are required."},{status:400});
   if(!(REPAIR_PAYMENT_METHODS as readonly string[]).includes(paymentMethod))return NextResponse.json({error:"Select a valid payment method."},{status:400});
   const d=await db(), sales=d.collection("sales"), repairs=d.collection(REPAIR_COLLECTION), tx=d.collection("transactions");
   const s=client.startSession(); let applied=0, left=amount, prev=0; let voucher:any=null; let allocs:any[]=[];
@@ -38,10 +40,15 @@ export async function POST(req:NextRequest){
     const cust=await d.collection("customers").findOne({_id:new ObjectId(customerId)},{session:s});
     // Local purchase mein jo paisa humein is customer ko dena baqi hai, wo net balance se minus hota hai.
     const localDue=(await d.collection("purchases").find({kind:"LOCAL",customerId,remaining:{$gt:0}},{session:s}).toArray()).reduce((a:number,x:any)=>a+Number(x.remaining||0),0);
-    voucher=await createVoucher(d,{kind:"CUSTOMER_RECEIVE",partyType:"customer",partyId:customerId,partyName:String(cust?.name||""),phone:String(cust?.phone||cust?.phoneNo||""),amount:applied,account:paymentMethod,note:String(b.ref||""),prevBalance:Math.round((prev-localDue)*100)/100,newBalance:Math.round((prev-applied-localDue)*100)/100,allocations:allocs,user:session.u},s);
-    await tx.insertOne({type:"IN",account:paymentMethod,amount:applied,customerId,party:String(cust?.name||""),ref:voucher.voucherNo,note:"Customer balance payment",voucherType:"RECEIVE",user:session.u,createdAt:new Date()},{session:s});
+    const discApplied=Math.min(disc,applied), cashApplied=Math.round((applied-discApplied+Number.EPSILON)*100)/100;
+    voucher=await createVoucher(d,{kind:"CUSTOMER_RECEIVE",partyType:"customer",partyId:customerId,partyName:String(cust?.name||""),phone:String(cust?.phone||cust?.phoneNo||""),amount:cashApplied,discount:discApplied,account:paymentMethod,note:String(b.ref||""),prevBalance:Math.round((prev-localDue)*100)/100,newBalance:Math.round((prev-applied-localDue)*100)/100,allocations:allocs,user:session.u},s);
+    if(discApplied>0){
+      const ex=await d.collection("expenses").insertOne({expenseNo:voucher.voucherNo,title:`Customer discount — ${String(cust?.name||"")}`,category:"Customer Discount",amount:discApplied,account:"",party:String(cust?.name||""),ref:voucher.voucherNo,note:"Wasooli par discount (cash nahi gaya, sirf profit se minus)",isDiscount:true,voucherNo:voucher.voucherNo,customerId,createdAt:new Date(),updatedAt:new Date(),createdBy:session.u},{session:s});
+      await d.collection("vouchers").updateOne({_id:new ObjectId(voucher._id)},{$set:{discountExpenseId:String(ex.insertedId)}},{session:s});
+    }
+    if(cashApplied>0)await tx.insertOne({type:"IN",account:paymentMethod,amount:cashApplied,customerId,party:String(cust?.name||""),ref:voucher.voucherNo,note:"Customer balance payment",voucherType:"RECEIVE",user:session.u,createdAt:new Date()},{session:s});
    });
   }finally{await s.endSession();}
-  return NextResponse.json({ok:true,applied,unapplied:left,voucher});
+  return NextResponse.json({ok:true,applied,cash:Math.round((applied-Math.min(disc,applied)+Number.EPSILON)*100)/100,discount:Math.min(disc,applied),unapplied:left,voucher});
  }catch(e:any){return NextResponse.json({error:e?.message||"Payment failed."},{status:400});}
 }

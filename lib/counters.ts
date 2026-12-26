@@ -30,6 +30,15 @@ export async function nextNumber(d: Db, kind: NumberKind, session?: ClientSessio
   return formatNumber(kind, Number(doc?.seq || 1));
 }
 
+// Counter ke baad bhi check: is number ka document pehle se hai (purane import/manual entry) to agla number lo — duplicate kabhi nahi.
+export async function nextUniqueNumber(d: Db, kind: NumberKind, collection: string, field: string) {
+  for (let i = 0; i < 20; i++) {
+    const no = await nextNumber(d, kind);
+    if (!(await d.collection(collection).findOne({ [field]: no }, { projection: { _id: 1 } }))) return no;
+  }
+  throw new Error("Naya invoice number nahi ban saka, dobara koshish karein.");
+}
+
 // The number the next document will get (does not reserve it).
 export async function peekNumber(d: Db, kind: NumberKind) {
   const doc: any = await d.collection("docCounters").findOne({ _id: kind as any });

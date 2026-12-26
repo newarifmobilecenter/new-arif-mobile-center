@@ -39,13 +39,15 @@ export default function PanicAnalyzer() {
   async function pick(f?: File | null) {
     setErr(""); if (!f) return;
     if (!/\.(ips|txt|log|json)$/i.test(f.name)) return setErr("Sirf .ips ya .txt file chunein.");
-    if (f.size > 1_500_000) return setErr("File bohat bari hai (1.5 MB se zyada).");
+    if (f.size > 40_000_000) return setErr("File bohat bari hai (40 MB se zyada) — ye panic file nahi lagti.");
     let text = "";
     try { text = decodeBytes(new Uint8Array(await f.arrayBuffer())); } catch { return setErr("File padhi nahi ja saki."); }
     await run(text, f.name);
     if (inp.current) inp.current.value = "";
   }
-  async function run(text: string, fileName: string) {
+  // Asli panic sirf shuru ke hisse mein hota hai (baqi system dump). Bari file ka sirf shuru bhejte hain, is liye size ki wajah se reject nahi hoti.
+  async function run(full: string, fileName: string) {
+    const text = full.length > 400_000 ? full.slice(0, 400_000) : full;
     setErr(""); setBusy(true);
     try {
       const r = await fetch("/api/store/panic", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, fileName }) });
@@ -57,7 +59,6 @@ export default function PanicAnalyzer() {
   function analyzePasted() {
     const t = paste.trim();
     if (!t) return setErr("Pehle panic ka text paste karein.");
-    if (t.length > 1_500_000) return setErr("Text bohat bara hai (1.5 MB se zyada).");
     void run(t, "Pasted text");
   }
   async function open(id: string) { const r = await fetch(`/api/store/panic?id=${id}`); if (r.ok) { setReport(await r.json()); setTab("new"); window.scrollTo(0, 0); } }

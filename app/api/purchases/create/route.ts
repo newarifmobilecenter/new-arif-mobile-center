@@ -3,7 +3,7 @@ import { avgCostUpdate } from "@/lib/avgCost";
 import { ObjectId } from "mongodb";
 import { db, client } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth";
-import { nextNumber } from "@/lib/counters";
+import { nextUniqueNumber } from "@/lib/counters";
 import { clearOrdersForPurchase } from "@/lib/orderBookServer";
 
 export async function POST(req: NextRequest) {
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const cashSupplier = supplier.cashOnly === true || /^\s*cash\s*purchase\s*$/i.test(String(supplier.name || ""));
     const paid = cashSupplier ? total : Number(body.paid || 0); // CASH PURCHASE: hamesha poori naqad payment
     if (![tcs, bilty, freight, otherExpense, paid].every(Number.isFinite) || [tcs, bilty, freight, otherExpense, paid].some(n => n < 0) || paid > total) return NextResponse.json({ error: "Purchase expenses or payment amount are invalid; paid amount cannot exceed total." }, { status: 400 });
-    const invoiceNo = await nextNumber(d, "purchase");
+    const invoiceNo = await nextUniqueNumber(d, "purchase", "purchases", "invoiceNo");
     const session = client.startSession();
     let saved: any = null;
     try {

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { db, client } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth";
-import { nextNumber } from "@/lib/counters";
+import { nextUniqueNumber } from "@/lib/counters";
 import { REPAIR_COLLECTION } from "@/lib/repairs";
 import { customerBalance } from "@/lib/vouchers";
 
@@ -73,7 +73,8 @@ export async function POST(req: NextRequest) {
     ...(Array.isArray(i.parts) ? { parts: i.parts.slice(0, 30).map((x:any) => ({ name: String(x?.name || "").slice(0, 160), qty: Math.max(1, num(x?.qty) || 1), cost: num(x?.cost), price: num(x?.price), ...(ObjectId.isValid(String(x?.productId)) ? { productId: String(x.productId) } : {}), ...(x?.extra ? { extra: true } : {}), ...(x?.misc ? { misc: true } : {}) })) } : {}),
   }));
 
-  body.invoiceNo = await nextNumber(d, "sale");
+  const requestedInvoiceNo = String(body.invoiceNo || "");
+  body.invoiceNo = await nextUniqueNumber(d, "sale", "sales", "invoiceNo");
   const session = client.startSession();
   try {
     let saved:any; let extraInfo:any = null;
@@ -191,6 +192,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      ...(requestedInvoiceNo && requestedInvoiceNo !== body.invoiceNo ? { invoiceNotice: `Invoice ${requestedInvoiceNo} kisi aur ne pehle bana li thi. Aap ki sale ${body.invoiceNo} ke naam se save hui.` } : {}),
       _id: saved.insertedId.toString(),
       ...body,
       ...balances,

@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const now = Date.now(), key = String(c._id), recent = (hits.get(key) || []).filter((t) => now - t < 3600000);
   if (recent.length >= 40) return fail("Is ghante mein bohat zyada analysis ho gayi. Thori der baad try karein.", 429);
   const len = Number(req.headers.get("content-length") || 0);
-  if (len > MAX_BYTES * 2) return fail("File bohat bari hai.", 413);
+  if (len > 3_000_000) return fail("File ka sirf shuru ka hissa bhejein (client khud karta hai).", 413);
   const b = await req.json().catch(() => null);
   if (!b || typeof b.text !== "string") return fail("Panic file ka text nahi mila.");
   hits.set(key, [...recent, now]);

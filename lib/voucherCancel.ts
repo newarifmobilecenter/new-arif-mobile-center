@@ -81,7 +81,9 @@ export async function cancelVoucher(d: Db, client: MongoClient, id: string, reas
         orig = await tx.findOne({ account: v.account, amount: v.amount, party: v.partyName, createdAt: { $gte: t0, $lte: t1 }, voucherType: { $ne: "REVERSAL" } }, { session: s });
       }
       const wasIn = orig ? orig.type === "IN" : ["CUSTOMER_RECEIVE", "WALKING_RECEIVE", "RECEIVE"].includes(v.kind);
-      await tx.insertOne({
+      // Wasooli par diya gaya discount: kharcha (profit se minus) bhi wapas
+      if (v.discountExpenseId) { try { await d.collection("expenses").deleteOne({ _id: new ObjectId(String(v.discountExpenseId)) }, { session: s }); } catch { /* ignore */ } }
+      if (Number(v.amount) > 0) await tx.insertOne({
         type: wasIn ? "OUT" : "IN", account: v.account || orig?.account || "Cash", amount: v.amount, party: v.partyName || "",
         ...(orig?.customerId ? { customerId: orig.customerId } : {}), ...(orig?.supplierId ? { supplierId: orig.supplierId } : {}), ...(orig?.walkingId ? { walkingId: orig.walkingId } : {}),
         ref: v.voucherNo, note: `Cancelled voucher ${v.voucherNo}${reason ? `: ${reason}` : ""}`, voucherType: "REVERSAL", user, createdAt: now,

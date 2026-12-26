@@ -29,6 +29,7 @@ export default function Vouchers() {
   const [repairs, setRepairs] = useState<any[]>([]);
   const [account, setAccount] = useState("Cash");
   const [amount, setAmount] = useState("");
+  const [discount, setDiscount] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(today());
   const [customerId, setCustomerId] = useState("");
@@ -87,7 +88,7 @@ export default function Vouchers() {
       if (!r.ok) throw new Error(d.error || "Save nahi hua.");
       const v = d.voucher; setLast(v);
       setMsg({ t: `Voucher ${v?.voucherNo || ""} save ho gaya.`, ok: true });
-      void loadBal(); setAmount(""); setNote(""); setName(""); setPhone("");
+      void loadBal(); setAmount(""); setDiscount(""); setNote(""); setName(""); setPhone("");
       await load();
       if (v && autoPrint) printVoucher(v);
     } catch (e: any) { setMsg({ t: e.message, ok: false }); } finally { setBusy(false); }
@@ -127,12 +128,15 @@ export default function Vouchers() {
   }
 
   function save() {
-    if (!(amt > 0)) return bad("Amount likhein.");
+    const disc = tab === "due" ? Math.max(0, Number(discount) || 0) : 0;
+    if (!(amt > 0) && !(disc > 0)) return bad("Amount ya discount likhein.");
     if (tab === "due") {
       if (!selDue) return bad("Baqi wala customer chunein.");
-      if (amt > selDue.due + 0.00001) return bad(`Is customer ka total baqi Rs. ${money(selDue.due)} hai.`);
-      return void post("/api/customers/payment", { customerId, amount: amt, paymentMethod: account === "Bank" ? "Bank" : account, ref: note });
+      if ((amt || 0) + disc > selDue.due + 0.00001) return bad(`Amount + discount Rs. ${money((amt || 0) + disc)} hai, jabke is customer ka total baqi Rs. ${money(selDue.due)} hai.`);
+      if (disc > 0 && !window.confirm(`Discount Rs. ${money(disc)} diya ja raha hai.\n\nCustomer ka baqi Rs. ${money((amt || 0) + disc)} kam hoga, cash sirf Rs. ${money(amt || 0)} aayega, aur Rs. ${money(disc)} profit mein se minus hoga. Theek hai?`)) return;
+      return void post("/api/customers/payment", { customerId, amount: amt || 0, discount: disc, paymentMethod: account === "Bank" ? "Bank" : account, ref: note });
     }
+    if (!(amt > 0)) return bad("Amount likhein.");
     if (tab === "walk") {
       if (!selWalk) return bad("Baqi wala walking customer chunein.");
       if (amt > selWalk.balance + 0.00001) return bad(`Is walking customer ka baqi Rs. ${money(selWalk.balance)} hai.`);
@@ -163,7 +167,7 @@ export default function Vouchers() {
       <div className={styles.card}>
         {tab === "due" && <><h2>Saved Customer se Wasooli</h2>
           <label className={styles.row}><span>Customer:</span>{sel(customerId, setCustomerId, "Baqi wala customer chunein", dues, (c) => `${c.name} · Rs. ${money(c.net)}`)}</label>
-          {selDue && (() => { const lp = custPayable.find((x) => String(x._id) === String(selDue._id))?.due || 0; return <p className={styles.hint}>Pichla baqi (sale + repair + purana): <b>Rs. {money(selDue.due)}</b>.{lp > 0 && <> Local purchase ke humein dene: <b>− Rs. {money(lp)}</b> → net baqi <b>Rs. {money(selDue.due - lp)}</b>.</>}{Number(amount) > 0 && <> Wasooli ke baad naya baqi: <b>Rs. {money(selDue.due - lp - Number(amount))}</b>.</>} Raqam sab se purane baqi par adjust hoti hai.</p>; })()}</>}
+          {selDue && (() => { const lp = custPayable.find((x) => String(x._id) === String(selDue._id))?.due || 0; return <p className={styles.hint}>Pichla baqi (sale + repair + purana): <b>Rs. {money(selDue.due)}</b>.{lp > 0 && <> Local purchase ke humein dene: <b>− Rs. {money(lp)}</b> → net baqi <b>Rs. {money(selDue.due - lp)}</b>.</>}{(Number(amount) > 0 || Number(discount) > 0) && <> Wasooli ke baad naya baqi: <b>Rs. {money(selDue.due - lp - Number(amount || 0) - Number(discount || 0))}</b>.</>} Raqam sab se purane baqi par adjust hoti hai.</p>; })()}</>}
         {tab === "walk" && <><h2>Walking Customer Voucher</h2>
           <p className={styles.hint}>Sirf wohi walking customer yahan aate hain jin ka paisa baqi hai (jo repair ya sale ka paisa de kar nahi gaye). Pura record <Link href="/walking-customers" style={{ color: "#22d3ee" }}>Walking Customers</Link> list mein hai.</p>
           <label className={styles.row}><span>Customer:</span>{sel(walkId, setWalkId, "Baqi wala walking customer", walkDue, (w) => `${w.code} · ${w.name}${w.phone ? " · " + w.phone : ""} · Rs. ${money(w.balance)}`)}</label>
@@ -191,6 +195,8 @@ export default function Vouchers() {
           {oldKind === "customer" && !oldId && <><label className={styles.row}><span>Naya naam:</span><input className={styles.in} value={name} onChange={(e) => setName(e.target.value)} /></label><label className={styles.row}><span>Phone:</span><input className={styles.in} value={phone} onChange={(e) => setPhone(e.target.value)} /></label></>}</>}
         {(tab === "old" || tab === "pay" || tab === "walk" || tab === "gen" || tab === "owner") && <label className={styles.row}><span>Date:</span><input className={styles.in} type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
         <label className={styles.row}><span>Amount:</span><input className={styles.in} type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+        {tab === "due" && <label className={styles.row}><span>Discount:</span><input className={styles.in} type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0 — agar baqi mein riayat deni ho" /></label>}
+        {tab === "due" && Number(discount) > 0 && <p className={styles.hint}>Customer ka baqi <b>Rs. {money((Number(amount) || 0) + Number(discount))}</b> kam hoga (cash Rs. {money(Number(amount) || 0)} + discount Rs. {money(Number(discount))}). Discount <b>profit mein se minus</b> hoga, cash/bank par asar nahi.</p>}
         {showAccount && <label className={styles.row}><span>Account:</span><select className={styles.in} value={account} onChange={(e) => setAccount(e.target.value)}>{ACCOUNTS.map((a) => <option key={a}>{a}</option>)}</select></label>}
         <label className={styles.row}><span>Detail:</span><input className={styles.in} value={note} onChange={(e) => setNote(e.target.value)} placeholder="reference / narration" /></label>
         <label className={styles.row} style={{ gridTemplateColumns: "1fr" }}><span><input type="checkbox" checked={autoPrint} onChange={(e) => { setAutoPrint(e.target.checked); try { window.localStorage.setItem("voucherAutoPrint", e.target.checked ? "1" : "0"); } catch {} }} /> Save ke baad voucher khud print karein</span></label>
@@ -202,7 +208,7 @@ export default function Vouchers() {
           {oldEntries.map((x) => <tr key={x._id}><td>{localDay(x.createdAt)}</td><td>{x.invoiceNo}</td><td>{x.cashRef || x.supplierName}{x.supplierId ? " (supplier)" : ""}</td><td className={styles.num}>{money(x.total)}</td><td className={styles.num}>{money(x.remaining)}</td></tr>)}{!oldEntries.length && <tr><td colSpan={5} style={{ color: "#94a3b8", textAlign: "center" }}>Abhi koi purani entry nahi.</td></tr>}</tbody></table></div></>}
         <h2>Recent Vouchers</h2>
         <div className={styles.wrap} style={{ maxHeight: last ? "26vh" : "62vh" }}><table className={styles.tbl}><thead><tr><th>Date</th><th>No</th><th>Type</th><th>Party</th><th className={styles.num}>Amount</th><th className={styles.num}>Pichla</th><th className={styles.num}>Maujooda</th><th></th></tr></thead><tbody>
-          {vouchers.slice(0, 100).map((r) => <tr key={r._id} style={r.status === "CANCELLED" ? { opacity: .55, textDecoration: "line-through" } : undefined} title={r.status === "CANCELLED" ? `Cancelled by ${r.cancelledBy || "-"}: ${r.cancelReason || ""}` : undefined}><td>{localDay(r.createdAt)}</td><td>{r.voucherNo}</td><td>{KIND_NAME[r.kind] || r.kind}{r.status === "CANCELLED" && <b style={{ color: "#dc2626", textDecoration: "none", display: "inline-block", marginLeft: 6 }}>CANCELLED</b>}</td><td>{r.partyName || "-"}</td><td className={styles.num}>{money(r.amount)}</td><td className={styles.num}>{r.prevBalance == null ? "-" : money(r.prevBalance)}</td><td className={styles.num}>{r.newBalance == null ? "-" : money(r.newBalance)}</td><td><button className={styles.alt} onClick={() => { setLast(r); printVoucher(r); }}>🖨</button> <button className={styles.alt} title="WhatsApp" onClick={() => shareIt(r, "whatsapp")}>📲</button> <button className={styles.alt} title="PNG" onClick={() => shareIt(r, "png")}>🖼</button>{admin && r.status !== "CANCELLED" && !String(r.kind).startsWith("OLD_BALANCE") && <> <button className={styles.alt} disabled={busy} title="Edit: cancel this voucher and re-enter it" onClick={() => void cancelV(r, "edit")}>✏ Edit</button> <button className={styles.alt} disabled={busy} title="Wrong party: cancel and choose the correct one" onClick={() => void cancelV(r, "party")}>👤 Change Party</button> <button className={styles.alt} disabled={busy} title="Cancel this voucher" onClick={() => void cancelV(r, "cancel")}>✖ Cancel</button></>}</td></tr>)}
+          {vouchers.slice(0, 100).map((r) => <tr key={r._id} style={r.status === "CANCELLED" ? { opacity: .55, textDecoration: "line-through" } : undefined} title={r.status === "CANCELLED" ? `Cancelled by ${r.cancelledBy || "-"}: ${r.cancelReason || ""}` : undefined}><td>{localDay(r.createdAt)}</td><td>{r.voucherNo}</td><td>{KIND_NAME[r.kind] || r.kind}{r.status === "CANCELLED" && <b style={{ color: "#dc2626", textDecoration: "none", display: "inline-block", marginLeft: 6 }}>CANCELLED</b>}</td><td>{r.partyName || "-"}</td><td className={styles.num}>{money(r.amount)}{Number(r.discount) > 0 && <small style={{ display: "block", color: "#f59e0b" }}>+ discount {money(r.discount)}</small>}</td><td className={styles.num}>{r.prevBalance == null ? "-" : money(r.prevBalance)}</td><td className={styles.num}>{r.newBalance == null ? "-" : money(r.newBalance)}</td><td><button className={styles.alt} onClick={() => { setLast(r); printVoucher(r); }}>🖨</button> <button className={styles.alt} title="WhatsApp" onClick={() => shareIt(r, "whatsapp")}>📲</button> <button className={styles.alt} title="PNG" onClick={() => shareIt(r, "png")}>🖼</button>{admin && r.status !== "CANCELLED" && !String(r.kind).startsWith("OLD_BALANCE") && <> <button className={styles.alt} disabled={busy} title="Edit: cancel this voucher and re-enter it" onClick={() => void cancelV(r, "edit")}>✏ Edit</button> <button className={styles.alt} disabled={busy} title="Wrong party: cancel and choose the correct one" onClick={() => void cancelV(r, "party")}>👤 Change Party</button> <button className={styles.alt} disabled={busy} title="Cancel this voucher" onClick={() => void cancelV(r, "cancel")}>✖ Cancel</button></>}</td></tr>)}
           {!vouchers.length && <tr><td colSpan={8} style={{ color: "#94a3b8", textAlign: "center", padding: 14 }}>Abhi koi voucher nahi (naye vouchers yahan aayenge).</td></tr>}</tbody></table></div>
       </div>
     </section>
