@@ -50,7 +50,7 @@ export function buildLedgerRows(customerId: string, d: { sales: any[]; repairs: 
     rows.push({ date: new Date(r.createdAt || Date.now()), ref: String(r.returnNo || "-"), kind: "RETURN", title: `Sale Return · ${r.productName || ""}`, debit: 0, credit: amt });
     seenRet.add(key);
   }
-  for (const p of d.localBuys.filter(mine)) rows.push({ date: new Date(p.createdAt || Date.now()), ref: String(p.invoiceNo || "-"), kind: "LOCAL", title: "Humne maal liya (Local Purchase)", debit: 0, credit: n(p.total) });
+  for (const p of d.localBuys.filter(mine)) rows.push({ date: new Date(p.createdAt || Date.now()), ref: String(p.invoiceNo || "-"), kind: "LOCAL", title: "Humne maal liya (Local Purchase)", lines: (p.items || []).map((i: any) => ({ name: String(i.name || "Item"), qty: n(i.qty) || 1, amount: n(i.total ?? n(i.qty) * n(i.costPrice ?? i.price)) })), debit: 0, credit: n(p.total) });
   rows.sort((a, b) => +a.date - +b.date);
   // Hisaab ka milan: agar entries ka jod customer ke asli baqi se alag ho to farq ek line mein dikhayen.
   const calc = rows.reduce((a, r) => a + r.debit - r.credit, 0);
