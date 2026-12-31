@@ -62,6 +62,15 @@ export default function Admin() {
   const touched = useRef<Record<string, boolean>>({});
   const rules: AutoRule[] = useMemo(() => { const saved = options.find(o => o.type === AUTO_RULES_TYPE); return Array.isArray(saved?.rules) && saved.rules.length ? withNewDefaults(saved.rules) : DEFAULT_RULES; }, [options]);
 
+  // Product List ki table poori screen tak failay (neeche filter bar tak), window badalne par bhi.
+  const fitList = (el: HTMLDivElement | null) => {
+    if (!el) return;
+    const fit = () => { const top = el.getBoundingClientRect().top; el.style.height = Math.max(260, window.innerHeight - top - 84) + "px"; el.style.maxHeight = "none"; };
+    fit();
+    const old = (el as any)._fit; if (old) window.removeEventListener("resize", old);
+    (el as any)._fit = fit; window.addEventListener("resize", fit);
+    window.setTimeout(fit, 300);
+  };
   const load = async () => {
     const [p, o] = await Promise.all([
       fetch("/api/data?collection=products", { cache: "no-store" }).then(r => r.json()),
@@ -214,7 +223,7 @@ export default function Admin() {
       <section className={styles.actions}><button className={styles.save} onClick={save} disabled={busy}>▣ {busy ? "Saving..." : "Save"} (Ctrl+S)</button><button className={styles.edit} onClick={() => selectedId ? save() : alert("Product List se product select karein.")}>✎ Edit</button><button className={styles.newBtn} onClick={() => newProduct()}>＋ New (Alt+N)</button><Link href="/" className={styles.back}>← Dashboard</Link></section>
     </>}
 
-    {tab === "Product List" && <section className={styles.listPanel}><div className={styles.listTop}><h2>Product List ({filtered.length})</h2><input placeholder="Search name / code / brand / barcode..." value={search} onChange={e => setSearch(e.target.value)}/><button onClick={() => newProduct()}>＋ New Product</button></div><div className={styles.tableWrap}><table><thead><tr><th>Code</th><th>Barcode</th><th>Product Name</th><th>Category</th><th>Brand Type</th><th>Brand</th><th>Network</th><th>Battery</th><th>Cost</th><th>Retail</th><th>W.Rate</th><th>Qty In Hand</th><th>Action</th></tr></thead><tbody>{filtered.map(p => <tr key={p._id} className={Number(p.stock ?? 0) <= 0 ? styles.zeroStock : ""}><td>{p.code ?? p.sku ?? "-"}</td><td>{p.barcode ?? "-"}</td><td title={p.name}><span>{p.name}</span></td><td>{p.category ?? "-"}</td><td>{p.brandType ?? "-"}</td><td>{p.brand ?? "-"}</td><td>{p.network || "-"}</td><td>{p.battery || "-"}</td><td>{p.costPrice ?? 0}</td><td>{p.price ?? 0}</td><td>{p.wholesale ?? 0}</td><td>{Number(p.stock ?? 0) <= 0 ? "⚠ 0 (Stock zero)" : p.stock}</td><td><button onClick={() => loadProduct(p)}>Edit</button></td></tr>)}</tbody></table></div><BottomFilter items={products} cat={fCat} setCat={setFCat} bt={fType} setBt={setFType} zero={fZero} setZero={setFZero} shown={filtered.length} /></section>}
+    {tab === "Product List" && <section className={styles.listPanel}><div className={styles.listTop}><h2>Product List ({filtered.length})</h2><input placeholder="Search name / code / brand / barcode..." value={search} onChange={e => setSearch(e.target.value)}/><button onClick={() => newProduct()}>＋ New Product</button></div><div className={styles.tableWrap} ref={fitList}><table><thead><tr><th>Code</th><th>Barcode</th><th>Product Name</th><th>Category</th><th>Brand Type</th><th>Brand</th><th>Network</th><th>Battery</th><th>Cost</th><th>Retail</th><th>W.Rate</th><th>Qty In Hand</th><th>Action</th></tr></thead><tbody>{filtered.map(p => <tr key={p._id} className={Number(p.stock ?? 0) <= 0 ? styles.zeroStock : ""}><td>{p.code ?? p.sku ?? "-"}</td><td>{p.barcode ?? "-"}</td><td title={p.name}><span>{p.name}</span></td><td>{p.category ?? "-"}</td><td>{p.brandType ?? "-"}</td><td>{p.brand ?? "-"}</td><td>{p.network || "-"}</td><td>{p.battery || "-"}</td><td>{p.costPrice ?? 0}</td><td>{p.price ?? 0}</td><td>{p.wholesale ?? 0}</td><td>{Number(p.stock ?? 0) <= 0 ? "⚠ 0 (Stock zero)" : p.stock}</td><td><button onClick={() => loadProduct(p)}>Edit</button></td></tr>)}</tbody></table></div><BottomFilter items={products} cat={fCat} setCat={setFCat} bt={fType} setBt={setFType} zero={fZero} setZero={setFZero} shown={filtered.length} /></section>}
 
     {tab === "Opening" && <OpeningPanel products={products} reload={load} />}
 
