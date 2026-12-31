@@ -6,6 +6,11 @@ import { SHOP } from "@/lib/shop";
 import { storeCustomer } from "@/lib/storeAuth";
 import { catKey, esc, levelOf, loadStoreCfg, priceOf, shopTitle, shopWhatsApp, stockOf } from "@/lib/storeServer";
 
+// Display / LCD / Incell / TFT categories ke liye default photo (Shop Manager mein category photo lagayen to wo is par fauqiyat rakhti hai).
+function defaultCatImg(c: unknown): string {
+  const t = String(c || "").trim();
+  return /display|incell|tft/i.test(t) || /^lcd$/i.test(t) ? "/store/display.jpg" : "";
+}
 export const dynamic = "force-dynamic";
 const PAGE = 48;
 let catCache: { at: number; key: string; v: string[] } | null = null;
@@ -44,7 +49,7 @@ export async function GET(req: NextRequest) {
     const cp = new Map(cfg.catPhotos.map((x) => [catKey(x.cat), x.url]));
     const items = rows.map((p: any) => {
       const st = stockOf(p);
-      return { id: String(p._id), name: String(p.name || p.model || ""), category: String(p.category || ""), brand: String(p.brand || ""), network: String(p.network || ""), battery: String(p.battery || ""), price: priceOf(p, level), stock: cfg.showStock === "hide" ? (st > 0 ? 1 : 0) : st, img: (typeof p.shopImgUrl === "string" && p.shopImgUrl) || cp.get(catKey(p.category)) || "" };
+      return { id: String(p._id), name: String(p.name || p.model || ""), category: String(p.category || ""), brand: String(p.brand || ""), network: String(p.network || ""), battery: String(p.battery || ""), price: priceOf(p, level), stock: cfg.showStock === "hide" ? (st > 0 ? 1 : 0) : st, img: (typeof p.shopImgUrl === "string" && p.shopImgUrl) || cp.get(catKey(p.category)) || defaultCatImg(p.category) };
     }).filter((x) => x.price > 0);
     return NextResponse.json({
       shop: { title: shopTitle(cfg), tagline: cfg.tagline, whatsapp: shopWhatsApp(cfg), note: cfg.note, logo: cfg.logo, showStock: cfg.showStock, phone: SHOP.phones[0] || "" },
