@@ -7,7 +7,7 @@ import { ALT_ROUTES, OTHER_SHORTCUTS } from "@/lib/shortcuts";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AUTO_RULES_TYPE, AutoRule, DEFAULT_RULES, ruleMatches, BRAND_RULES_TYPE, BrandRule, matchBrandRule, DEFAULT_BRANDS, withNewDefaults, catKey } from "@/lib/autoRules";
-import { THEMES, getTheme, setTheme } from "@/lib/themes";
+import { THEMES, getTheme, setTheme, getLayout, setLayout, DashLayout } from "@/lib/themes";
 import UsersPanel from "./UsersPanel";
 import RateListImport from "@/app/components/RateListImport"; // TEMP-RATELIST
 import ProductMerge from "@/app/components/ProductMerge";
@@ -26,6 +26,7 @@ export default function Settings() {
   const [msg, setMsg] = useState("");
   const [sec, setSec] = useState<string | null>(null);
   const [theme, setThemeState] = useState("blue");
+  const [layout, setLayoutState] = useState<DashLayout>("classic");
   const [rules, setRules] = useState<AutoRule[]>(DEFAULT_RULES);
   const [ruleId, setRuleId] = useState("");
   const [ruleMsg, setRuleMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -58,6 +59,7 @@ export default function Settings() {
 
   useEffect(() => {
     setThemeState(getTheme());
+    setLayoutState(getLayout());
     fetch("/api/data?collection=settings&limit=10").then(arr).then(x => { if (x[0]) setS(x[0]); }).catch(() => {});
     fetch("/api/data?collection=productOptions&limit=5000", { cache: "no-store" }).then(arr).then(o => {
       const saved = o.find((x: any) => x.type === AUTO_RULES_TYPE);
@@ -182,6 +184,13 @@ export default function Settings() {
           </button>)}
         </div>
         <p style={{ color: "#94a3b8", fontSize: 13 }}>Theme sirf is computer/browser par lagti hai. Print par asar nahi hota.</p>
+      </div>
+      <div className="panel"><h2>🗂 Dashboard Layout</h2>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          {([["classic", "Classic (upar ki bar)"], ["sidebar", "Sidebar (bayen taraf menu)"]] as const).map(([id, label]) => <button key={id} type="button" onClick={() => { setLayout(id); setLayoutState(id); }}
+            style={{ padding: "8px 14px", borderRadius: 8, cursor: "pointer", border: layout === id ? "2px solid #22d3ee" : "1px solid #334155", background: "#0f172a", color: "#e5e7eb" }}>{label}{layout === id ? " ✓" : ""}</button>)}
+        </div>
+        <p style={{ color: "#94a3b8", fontSize: 13 }}>Sirf Dashboard (Home) ka look badalta hai. Logout ke baad bhi yehi rahega; jab chahein yahan se badal lein.</p>
       </div>
         </>}
         {sec === "rules" && <>

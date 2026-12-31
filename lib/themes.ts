@@ -21,3 +21,9 @@ export function setTheme(id: string) {
 
 // Runs before first paint (inline script in layout) to avoid a flash of the wrong theme.
 export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+
+// Dashboard layout: "classic" (upar ki bar) ya "sidebar". Sirf Settings se badalta hai; logout ke baad bhi yaad rehta hai.
+const LKEY = "na-layout";
+export type DashLayout = "classic" | "sidebar";
+export function getLayout(): DashLayout { try { return localStorage.getItem(LKEY) === "sidebar" ? "sidebar" : "classic"; } catch { return "classic"; } }
+export function setLayout(v: DashLayout) { try { localStorage.setItem(LKEY, v); } catch {} }

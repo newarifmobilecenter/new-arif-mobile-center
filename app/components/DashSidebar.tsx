@@ -1,14 +1,17 @@
 "use client";
 // Dashboard ka Sidebar layout (Vercel jaisa). Sirf dashboard par; baqi pages par koi asar nahi.
 import Link from "next/link";
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import { SHOP } from "@/lib/shop";
 import styles from "./dashSidebar.module.css";
 
 type Cat = { id: string; title: string; icon: string; items: readonly (readonly string[])[] };
 
-export default function DashSidebar({ categories, onClassic, children }: { categories: Cat[]; onClassic: () => void; children?: ReactNode }) {
-  const [active, setActive] = useState<string | null>(null);
+export default function DashSidebar({ categories, after, children }: { categories: Cat[]; after?: ReactNode; children?: ReactNode }) {
+  const [active, setActiveRaw] = useState<string | null>(null);
+  // Page khol kar Back aane par wahi category khuli rahe.
+  useEffect(() => { try { setActiveRaw(sessionStorage.getItem("na-dash-cat") || null); } catch {} }, []);
+  const setActive = (v: string | null) => { setActiveRaw(v); try { v ? sessionStorage.setItem("na-dash-cat", v) : sessionStorage.removeItem("na-dash-cat"); } catch {} };
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const term = q.trim().toLowerCase();
@@ -33,7 +36,6 @@ export default function DashSidebar({ categories, onClassic, children }: { categ
       {!filtered.length && <div className={styles.grp}>Kuch nahi mila</div>}
       <div className={styles.foot}>
         <Link href="/store" target="_blank" rel="noreferrer">🌐 Online Store</Link>
-        <button type="button" onClick={onClassic}>↩ Classic layout</button>
       </div>
     </aside>
     <section className={styles.main}>
@@ -49,6 +51,7 @@ export default function DashSidebar({ categories, onClassic, children }: { categ
             <ul>{c.items.slice(0, 3).map(i => <li key={i[0]}>{i[0]}</li>)}</ul>
             {c.items.length > 3 && <span className={styles.more}>+{c.items.length - 3} aur →</span>}
           </button>)}</div>}
+      {after && <div className={styles.extra}>{after}</div>}
     </section>
   </div>;
 }
