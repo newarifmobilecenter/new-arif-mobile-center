@@ -9,10 +9,10 @@
 .grid input, .grid select, .bottom input, .bottom select, .barRow input { min-height: 28px; padding: 3px 8px; border: 1px solid #334155; border-radius: 4px; background: #0f172a; color: #e5e7eb; font-size: 15px; color-scheme: dark; width: 100%; }
 .title { margin: 0; font-size: 22px; color: #22d3ee; letter-spacing: .06em; }
 .code { background: #1e3a5f !important; }
-.barRow { display: grid; grid-template-columns: auto minmax(220px, 1fr) 150px; gap: 8px; align-items: center; padding: 4px 8px; background: #0b2a3a; border: 1px solid #26304a; border-radius: 6px; }
+.barRow { display: grid; grid-template-columns: auto minmax(150px, 240px) auto minmax(200px, 1fr) 150px; gap: 8px; align-items: center; padding: 4px 8px; background: #0b2a3a; border: 1px solid #26304a; border-radius: 6px; }
 .branch { padding: 4px 10px; background: #1e3a5f; border-radius: 4px; text-align: center; }
-.gridWrap { flex: 1 1 auto; min-height: 120px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.gridWrap { flex: 1 1 auto; min-height: 300px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .scroll, .picker { overflow: auto; border: 1px solid #26304a; border-radius: 6px; background: #0a1226; min-height: 0; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th { position: sticky; top: 0; z-index: 1; background: #1e3a8a; color: #fff; text-align: left; padding: 5px 6px; white-space: nowrap; }
@@ -124,3 +124,12 @@ html[data-theme="light"] .savedBtns .savedClose{border-color:#aed0e0;color:#3c4c
 /* Lambe naam (bohat se models): ek line, ... ke saath; mouse rakhne par poori list */
 .pnCell { max-width: 0; width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tipBox { position: fixed; z-index: 50; max-width: 420px; max-height: 240px; overflow: auto; padding: 8px 12px; border-radius: 8px; background: #0f172a; color: #f1f5f9; border: 1px solid #22d3ee; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: 14px; line-height: 1.5; pointer-events: none; }
+
+/* Entry area bari: upar ka head 2 column mein, taake item grid ko zyada jagah mile */
+.headBox > .grid:first-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; }
+.headBox > .grid:first-child label { grid-template-columns: 100px minmax(0, 1fr); }
+.headBox > .grid:first-child label:last-child { grid-column: 1 / -1; }
+.barRow select { min-height: 28px; padding: 3px 8px; border: 1px solid #334155; border-radius: 4px; background: #0f172a; color: #e5e7eb; font-size: 15px; color-scheme: dark; width: 100%; }
+html[data-theme="light"] .barRow select { background: #fff; border: 1px solid #b4d3e2; color: #0c2031; }
+.scroll .tbl td, .picker .tbl td { padding-top: 5px; padding-bottom: 5px; }
+@media (max-width: 900px) { .gridWrap { min-height: 260px; } .barRow { grid-template-columns: auto minmax(0, 1fr); } }
