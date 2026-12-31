@@ -1,5 +1,6 @@
 "use client";
 import { variantTag } from "@/lib/variant";
+import NameTag from "@/app/components/NameTag";
 
 import { searchProducts } from "@/lib/searchRank";
 import { SHOP } from "@/lib/shop";
@@ -38,6 +39,7 @@ export default function Purchases() {
   const [type, setType] = useState("CASH");
   const [salesman, setSalesman] = useState("admin");
   const [barcode, setBarcode] = useState("");
+  const [catFilter, setCatFilter] = useState("");
   const [discPct, setDiscPct] = useState("0");
   const [discAmt, setDiscAmt] = useState("0");
   const [freight, setFreight] = useState("0");
@@ -112,8 +114,10 @@ export default function Purchases() {
   const activeLine = lines.find(l => l.key === active);
   const matches = useMemo(() => {
     if (active === null) return [];
-    return searchProducts(products, activeLine?.name || "", 60);
-  }, [products, active, activeLine?.name]);
+    const pool = catFilter ? products.filter((p: any) => String(p.category || "") === catFilter) : products;
+    return searchProducts(pool, activeLine?.name || "", 60);
+  }, [products, active, activeLine?.name, catFilter]);
+  const categories = useMemo(() => Array.from(new Set(products.map((p: any) => String(p.category || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [products]);
 
   function scanBarcode() {
     const v = barcode.trim().toLowerCase();
@@ -175,7 +179,7 @@ export default function Purchases() {
     if (!used.length) { setMsg({ text: "Kam az kam aik product select karein.", ok: false }); return; }
     if (used.some(l => !Number.isInteger(n(l.qty)) || n(l.qty) <= 0 || n(l.cost) < 0 || l.cost.trim() === "")) { setMsg({ text: "Har product ki Qty (poora number) aur Cost likhein.", ok: false }); return; }
     const perUnit = onCost && totalQty > 0 ? shipment / totalQty : 0;
-    const items = used.map(l => ({ productId: l.productId, name: l.name, qty: n(l.qty), costPrice: Math.round((n(l.cost) * (1 - n(l.disc) / 100) + perUnit) * 10000) / 10000, retail: n(l.retail), wholesale: n(l.wholesale) }));
+    const items = used.map(l => ({ productId: l.productId, name: l.name, qty: n(l.qty), costPrice: Math.round((n(l.cost) * (1 - n(l.disc) / 100) + perUnit) * 10000) / 10000, retail: n(l.retail), wholesale: n(l.wholesale), category: l.category || undefined }));
     setBusy(true); setMsg(null);
     try {
       const r = await fetch(editId ? "/api/purchases/update" : "/api/purchases/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...(editId ? { id: editId } : {}), supplierId: supplier, suppRef, remarks, date, type, salesman, items, discount, freight: onCost ? 0 : n(freight), otherExpense: onCost ? 0 : n(other), paid: paidNow, paymentMethod: payMethod }) });
@@ -222,16 +226,17 @@ export default function Purchases() {
           <label>Salesman:<input value={salesman} onChange={e => setSalesman(e.target.value)} /></label>
         </div>
       </div>
-      <div className={styles.barRow}><b>Barcode ──&gt;</b><input ref={barcodeRef} value={barcode} onChange={e => setBarcode(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); scanBarcode(); } }} placeholder="barcode / code scan karein, Enter dabayen" /><span className={styles.branch}>Main Branch</span></div>
+      <div className={styles.barRow}><b>Category:</b><select value={catFilter} onChange={e => setCatFilter(e.target.value)} title="Item picker sirf is category ke products dikhaye"><option value="">All</option>{categories.map(c => <option key={c} value={c}>{c}</option>)}</select><b>Barcode ──&gt;</b><input ref={barcodeRef} value={barcode} onChange={e => setBarcode(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); scanBarcode(); } }} placeholder="barcode / code scan karein, Enter dabayen" /><span className={styles.branch}>Main Branch</span></div>
     </section>
 
     <section className={`${styles.gridWrap} ${active !== null ? styles.split : ""}`}>
       <div className={styles.scroll}>
         <table className={styles.tbl}>
-          <thead><tr><th>S#</th><th>Product Name</th><th>Qty</th><th>Disc %</th><th>Cost</th><th>Total</th><th>G Retail</th><th>W Rate</th><th>Del</th><th>New</th><th>Barcode</th></tr></thead>
+          <thead><tr><th>S#</th><th>Product Name</th><th>Category</th><th>Qty</th><th>Disc %</th><th>Cost</th><th>Total</th><th>G Retail</th><th>W Rate</th><th>Del</th><th>New</th><th>Barcode</th></tr></thead>
           <tbody>{lines.map((l, i) => <tr key={l.key} className={active === l.key ? styles.rowOn : ""}>
             <td>{i + 1}</td>
             <td><input className={styles.pname} title={l.name} value={l.name} placeholder="product naam / code likhein ya yahan click karein" data-ln={l.key} onFocus={() => { setActive(l.key); setHl(0); }} onChange={e => { setLine(l.key, { name: e.target.value, productId: "" }); setActive(l.key); setHl(0); }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (matches[hl] || matches[0]) pick(l.key, matches[hl] || matches[0]); else if (l.productId) focusEl(`[data-ql="${l.key}"]`); } else if (e.key === "ArrowDown") { e.preventDefault(); setHl(h => Math.min(matches.length - 1, h + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setHl(h => Math.max(0, h - 1)); } else if (e.key === "Escape") setActive(null); }} /></td>
+            <td style={{ whiteSpace: "nowrap", fontSize: 12 }}>{l.category || "—"}</td>
             <td><input data-ql={l.key} value={l.qty} inputMode="numeric" onFocus={selectAll} onChange={e => setLine(l.key, { qty: e.target.value.replace(/[^\d]/g, "") })} /></td>
             <td><input value={l.disc} inputMode="decimal" onFocus={selectAll} onChange={e => setLine(l.key, { disc: e.target.value.replace(/[^\d.]/g, "") })} /></td>
             <td><input value={l.cost} inputMode="decimal" onFocus={selectAll} onChange={e => { const v = e.target.value.replace(/[^\d.]/g, ""); setLine(l.key, l.auto ? { cost: v, ...autoRates(n(v), l.category || "") } : { cost: v }); }} /></td>
@@ -249,7 +254,7 @@ export default function Purchases() {
       {tip && tip.t.includes("/") && <div className={styles.tipBox} style={{ left: Math.max(8, Math.min(tip.x + 14, window.innerWidth - 440)), top: tip.y > window.innerHeight - 260 ? Math.max(8, tip.y - 230) : tip.y + 16 }}>{tip.t.split(/\s*\/\s*/).map((m, i) => <div key={i}>{m}</div>)}</div>}
       {active !== null && <div className={styles.picker}>
         <table className={styles.tbl}><thead><tr><th>Code</th><th>Product Name</th><th>Category</th><th>Brand</th><th>Cost</th><th>In Hand</th><th>Retail</th></tr></thead>
-          <tbody>{matches.map((p, mi) => <tr key={p._id} ref={mi === hl ? (el => el?.scrollIntoView({ block: "nearest" })) : undefined} className={`${styles.pickRow} ${Number(p.stock || 0) <= 0 ? styles.zeroRow : ""} ${mi === hl ? styles.pickOn : ""}`} onMouseDown={e => { e.preventDefault(); pick(active, p); }}><td>{p.code ?? p.sku ?? ""}</td><td className={styles.pnCell} onMouseEnter={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseMove={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseLeave={() => setTip(null)}>{p.name}{variantTag(p) && <b style={{ marginLeft: 6, fontSize: "0.85em", color: "#0ea5e9", whiteSpace: "nowrap" }}>[{variantTag(p)}]</b>}</td><td>{p.category}</td><td>{p.brand}</td><td>{money(p.costPrice)}</td><td>{p.stock ?? 0}</td><td>{money(p.price)}</td></tr>)}
+          <tbody>{matches.map((p, mi) => <tr key={p._id} ref={mi === hl ? (el => el?.scrollIntoView({ block: "nearest" })) : undefined} className={`${styles.pickRow} ${Number(p.stock || 0) <= 0 ? styles.zeroRow : ""} ${mi === hl ? styles.pickOn : ""}`} onMouseDown={e => { e.preventDefault(); pick(active, p); }}><td>{p.code ?? p.sku ?? ""}</td><td className={styles.pnCell} onMouseEnter={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseMove={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseLeave={() => setTip(null)}><NameTag name={String(p.name || "")} p={p} max={520} /></td><td>{p.category}</td><td>{p.brand}</td><td>{money(p.costPrice)}</td><td>{p.stock ?? 0}</td><td>{money(p.price)}</td></tr>)}
             {!matches.length && <tr><td colSpan={7} className={styles.dim}>Koi product nahi mila. <Link href={`/admin${(activeLine?.name || "").trim() ? `?name=${encodeURIComponent((activeLine?.name || "").trim())}` : ""}`} target="arifNewItem" rel="noopener">Naya item banayein</Link></td></tr>}</tbody></table>
       </div>}
     </section>
@@ -297,8 +302,8 @@ export default function Purchases() {
     {printed && <div className={`${styles.printSheet} ${styles["p_" + printed.size]}`}>
       <h2>{SHOP.nameUpper}</h2><h3>PURCHASE INVOICE</h3>
       <p>No: <b>{printed.invoiceNo}</b> &nbsp; Date: {printed.date || date} &nbsp; Supplier: {printed.supplierName}</p>
-      <table><thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Cost</th><th>Total</th></tr></thead>
-        <tbody>{printed.lines.map((l: Line, i: number) => <tr key={l.key}><td>{i + 1}</td><td>{l.name}</td><td>{l.qty}</td><td>{money(n(l.cost))}</td><td>{money(n(l.qty) * n(l.cost) * (1 - n(l.disc) / 100))}</td></tr>)}</tbody></table>
+      <table><thead><tr><th>#</th><th>Product</th><th>Category</th><th>Qty</th><th>Cost</th><th>Total</th></tr></thead>
+        <tbody>{printed.lines.map((l: Line, i: number) => <tr key={l.key}><td>{i + 1}</td><td>{l.name}</td><td>{l.category || ""}</td><td>{l.qty}</td><td>{money(n(l.cost))}</td><td>{money(n(l.qty) * n(l.cost) * (1 - n(l.disc) / 100))}</td></tr>)}</tbody></table>
       <p>Total: <b>Rs. {money(printed.total)}</b> &nbsp; Paid: Rs. {money(printed.paid)} &nbsp; Due: Rs. {money(printed.remaining)}</p>
     </div>}
   </main>;

@@ -1,5 +1,6 @@
 "use client";
 import { variantTag } from "@/lib/variant";
+import NameTag from "@/app/components/NameTag";
 
 import { searchProducts } from "@/lib/searchRank";
 import FinderView from "../tools/FinderView";
@@ -835,7 +836,7 @@ export default function POS() {
         {searchOpen && <aside className={styles.pickerPane}>
           <table><thead><tr><th>Code</th><th>Product Name</th><th>Category</th><th>Brand</th><th>Stock</th><th>Rate</th><th>Cost</th><th>Last Level</th></tr></thead>
             <tbody>{visibleProducts.slice(0, 80).map((p, pi) => { const last = lastSaleForProduct(String(p._id)); const zero = Number(p.stock || 0) <= 0; return <tr key={p._id} ref={pi === hlp ? (el => el?.scrollIntoView({ block: "nearest" })) : undefined} className={`${styles.pickRow} ${zero ? styles.zeroRow : ""} ${pi === hlp ? styles.pickOn : ""}`} onMouseDown={e => { e.preventDefault(); pickProduct(p); }}>
-              <td>{p.code ?? p.sku ?? ""}</td><td><span className={styles.nmEll} title={String(p.name || p.model || "")}>{p.name || p.model}</span>{variantTag(p) && <b style={{ marginLeft: 6, fontSize: "0.85em", color: "#0ea5e9", whiteSpace: "nowrap" }}>[{variantTag(p)}]</b>}{zero ? " ⚠ STOCK ZERO" : ""}{(holds[String(p._id)] || []).map((h: any) => <span key={h.repairId} className={h.state === "HARD" ? styles.tagHard : styles.tagSoft}> {h.state === "HARD" ? "🔒" : "🔧"} {h.token}</span>)}</td><td>{p.category}</td><td>{p.brand}</td><td>{Number(p.stock || 0)}</td><td>{money(priceForProduct(p))}</td><td>{money(Number(p.costPrice || 0))}</td><td>{last ? `${money(last.price)} ${formatDate(last.date)}` : "—"}</td></tr>; })}
+              <td>{p.code ?? p.sku ?? ""}</td><td><NameTag name={String(p.name || p.model || "")} p={p} />{zero ? " ⚠ STOCK ZERO" : ""}{(holds[String(p._id)] || []).map((h: any) => <span key={h.repairId} className={h.state === "HARD" ? styles.tagHard : styles.tagSoft}> {h.state === "HARD" ? "🔒" : "🔧"} {h.token}</span>)}</td><td>{p.category}</td><td>{p.brand}</td><td>{Number(p.stock || 0)}</td><td>{money(priceForProduct(p))}</td><td>{money(Number(p.costPrice || 0))}</td><td>{last ? `${money(last.price)} ${formatDate(last.date)}` : "—"}</td></tr>; })}
               {!visibleProducts.length && <tr><td colSpan={8}>Koi product nahi mila. {search.trim() && <a href={`/admin?name=${encodeURIComponent(search.trim())}`} target="arifNewItem" rel="noopener" onMouseDown={e => e.preventDefault()} style={{ color: "#22d3ee", fontWeight: 700 }}>➕ Naya item banayein</a>}</td></tr>}</tbody></table>
         </aside>}
         </div>
