@@ -4,8 +4,8 @@ import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
-const TYPES = ["category", "brand", "brandType", "bin", "itemType", "productGroup", "uom", "branch"];
-const FIELD: Record<string, string> = { category: "category", brand: "brand", brandType: "brandType", bin: "bin", itemType: "itemType", productGroup: "productGroup", uom: "uom", branch: "branch" };
+const TYPES = ["category", "brand", "brandType", "bin", "itemType", "productGroup", "uom", "branch", "network", "battery"];
+const FIELD: Record<string, string> = { category: "category", brand: "brand", brandType: "brandType", bin: "bin", itemType: "itemType", productGroup: "productGroup", uom: "uom", branch: "branch", network: "network", battery: "battery" };
 
 /** Dropdown ki value (brand / category / type ...) ka naam theek karna (rename / merge) ya delete karna.
     Rename par is naam wale sab products bhi naye naam par aa jate hain. */

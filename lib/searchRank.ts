@@ -2,7 +2,7 @@
     Jaise "spark 20 power flex" likhne par "TECNO SPARK 20 POWER FLEX" pehle, "SPARK 20 PRO PLUS POWER FLEX" baad mein. */
 type P = Record<string, any>;
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const hay = (p: P) => `${p.name || ""} ${p.model || ""} ${p.code || ""} ${p.sku || ""} ${p.barcode || ""} ${p.brand || ""} ${p.category || ""}`.toLowerCase();
+const hay = (p: P) => `${p.name || ""} ${p.model || ""} ${p.code || ""} ${p.sku || ""} ${p.barcode || ""} ${p.brand || ""} ${p.category || ""} ${p.network || ""} ${p.battery || ""}`.toLowerCase();
 
 export function scoreProduct(p: P, tokens: string[], q: string): number {
   if (!tokens.length) return 0;

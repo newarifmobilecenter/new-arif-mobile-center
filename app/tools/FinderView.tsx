@@ -14,7 +14,7 @@ export function ProductCard({ h, set, pick, wholesale }: { h: FHit; set: FSettin
     <div style={{ display: "flex", gap: 10 }}>
       {h.img && <img src={h.img} alt="" width={52} height={52} style={{ objectFit: "cover", borderRadius: 10, flex: "none" }} />}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>{h.parts.map((p, i) => <span key={i} style={{ padding: "2px 8px", borderRadius: 8, fontWeight: hit.has(p) ? 800 : 500, background: hit.has(p) ? "rgba(34,211,238,.25)" : "rgba(148,163,184,.18)", fontSize: 14 }}>{p}</span>)}</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>{h.parts.map((p, i) => <span key={i} style={{ padding: "2px 8px", borderRadius: 8, fontWeight: hit.has(p) ? 800 : 500, background: hit.has(p) ? "rgba(34,211,238,.25)" : "rgba(148,163,184,.18)", fontSize: 14 }}>{p}</span>)}{h.tag && <span style={{ padding: "2px 8px", borderRadius: 8, fontWeight: 800, background: "rgba(14,165,233,.22)", fontSize: 14 }}>{h.tag}</span>}</div>
         <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", fontSize: 14 }}>
           <b style={{ color: h.stock > 0 ? "#22c55e" : "#ef4444" }}>{h.stock > 0 ? `Stock: ${h.stock}` : h.stock < 0 ? `Stock: ${h.stock}` : "Stock nahi"}</b>
           {set.showPrice !== false && <span>Retail <b>{rs(h.price)}</b></span>}

@@ -1,4 +1,5 @@
 "use client";
+import { variantTag } from "@/lib/variant";
 
 import { useMemo, useEffect, useState } from "react";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export default function BarcodesPage() {
   const cats = useMemo(() => Array.from(new Set(products.map((p) => String(p.category || "").trim()).filter(Boolean))).sort(), [products]);
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
-    return products.filter((p) => (!cat || String(p.category || "") === cat) && (!n || [p.name, p.model, p.brand, p.category, p.code, p.sku, p.barcode].some((v) => String(v ?? "").toLowerCase().includes(n))));
+    return products.filter((p) => (!cat || String(p.category || "") === cat) && (!n || [p.name, p.model, p.brand, p.network, p.battery, p.category, p.code, p.sku, p.barcode].some((v) => String(v ?? "").toLowerCase().includes(n))));
   }, [products, q, cat]);
   const noCode = list.filter((p) => !codeOf(p)).length;
   const pr = PRESETS.find((x) => x.id === preset) || PRESETS[1];
@@ -117,7 +118,7 @@ export default function BarcodesPage() {
       <div style={{ maxHeight: 320, overflow: "auto", border: "1px solid rgba(128,128,128,.4)", borderRadius: 8 }}>
         <table style={{ width: "100%", fontSize: 13 }}><thead><tr><th align="left">Code</th><th align="left">Product</th><th align="left">Category</th><th>Labels</th></tr></thead>
           <tbody>{list.slice(0, 400).map((p) => { const id = String(p._id); const c = codeOf(p); return <tr key={id} style={c ? undefined : { opacity: .5 }}>
-            <td>{c || "—"}</td><td>{p.name || p.model}</td><td>{p.category}</td>
+            <td>{c || "—"}</td><td>{p.name || p.model}{variantTag(p) ? ` [${variantTag(p)}]` : ""}</td><td>{p.category}</td>
             <td align="center"><input className="input" type="number" min={0} max={500} disabled={!c} value={copies[id] || ""} placeholder="0" onChange={(e) => setOne(id, Number(e.target.value))} style={{ width: 70 }} /></td></tr>; })}</tbody></table>
         {list.length > 400 && <p style={{ padding: 6, fontSize: 12 }}>Pehle 400 dikha rahe hain, search se chhota karein.</p>}
       </div>
@@ -126,7 +127,7 @@ export default function BarcodesPage() {
     <div className="bcPrintArea" style={{ marginTop: 14 }}>
       {Array.from({ length: pages }).map((_, pg) => <div key={pg} className="bcSheet" style={{ width: `${pr.cols * pr.w}mm`, height: `${pr.rows * pr.h}mm`, display: "grid", gridTemplateColumns: `repeat(${pr.cols}, ${pr.w}mm)`, gridAutoRows: `${pr.h}mm` }}>
         {labels.slice(pg * perPage, (pg + 1) * perPage).map((p, i) => {
-          return <LabelSvg key={i} w={pr.w} h={pr.h} name={showName ? String(p.name || p.model || "") : ""} code={codeOf(p)} price={showPrice ? `  Rs.${money(p.price)}` : ""} />;
+          return <LabelSvg key={i} w={pr.w} h={pr.h} name={showName ? String(p.name || p.model || "") + (variantTag(p) ? ` [${variantTag(p)}]` : "") : ""} code={codeOf(p)} price={showPrice ? `  Rs.${money(p.price)}` : ""} />;
         })}
       </div>)}
     </div>

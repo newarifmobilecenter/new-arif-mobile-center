@@ -1,4 +1,5 @@
 "use client";
+import { variantTag } from "@/lib/variant";
 import { searchProducts } from "@/lib/searchRank";
 import BottomFilter from "../components/BottomFilter";
 import {useEffect,useMemo,useState} from "react";
@@ -93,7 +94,7 @@ export default function Stock(){
       <div style={{overflow:"auto",marginTop:10}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:14}}>
         <thead><tr>{["Code","Product","Category","Brand","Type","Stock","Cost","Retail","Value"].map(h=><th key={h} style={{textAlign:"left",padding:"4px 8px",whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
         <tbody>{rows.slice(0,lim).map(x=>{const s=Number(x.stock||0),L=Number(low)||0;const col=s<0?"#f87171":s===0?"#fb923c":s<=L?"#fbbf24":"inherit";return <tr key={x._id} onClick={()=>{setProduct(x._id);window.scrollTo({top:0,behavior:"smooth"})}} style={{cursor:"pointer",borderTop:"1px solid rgba(128,128,128,.25)"}} title="Click: upar stock movement ke liye chunein">
-          <td style={{padding:"4px 8px"}}>{x.code||""}</td><td style={{padding:"4px 8px",maxWidth:380,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.name}</td><td style={{padding:"4px 8px"}}>{x.category}</td><td style={{padding:"4px 8px"}}>{x.brand}</td><td style={{padding:"4px 8px"}}>{x.brandType}</td>
+          <td style={{padding:"4px 8px"}}>{x.code||""}</td><td style={{padding:"4px 8px",maxWidth:380,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.name}{variantTag(x) && <b style={{ marginLeft: 6, fontSize: "0.85em", color: "#0ea5e9", whiteSpace: "nowrap" }}>[{variantTag(x)}]</b>}</td><td style={{padding:"4px 8px"}}>{x.category}</td><td style={{padding:"4px 8px"}}>{x.brand}</td><td style={{padding:"4px 8px"}}>{x.brandType}</td>
           <td style={{padding:"4px 8px",fontWeight:800,color:col}}>{s}</td><td style={{padding:"4px 8px"}}>{x.costPrice||0}</td><td style={{padding:"4px 8px"}}>{x.price||0}</td><td style={{padding:"4px 8px"}}>{money(Math.max(0,s)*Number(x.costPrice||0))}</td></tr>})}
           {!rows.length&&<tr><td colSpan={9} style={{padding:10}}>Koi product nahi mila.</td></tr>}</tbody></table></div>
       <BottomFilter items={p} cat={cat} setCat={v=>{setCat(v);setLim(150)}} bt={bt} setBt={v=>{setBt(v);setLim(150)}} zero={zeroOnly} setZero={setZeroOnly} shown={rows.length}/>

@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     if (cfg.hideOut) and.push({ stock: { $gt: 0 } });
     if (cat) and.push({ category: cat });
     const textAnd: any[] = [];
-    for (const w of q.split(/\s+/).filter(Boolean).slice(0, 5)) { const re = new RegExp(esc(w), "i"); textAnd.push({ $or: [{ name: re }, { model: re }, { brand: re }, { category: re }] }); }
+    for (const w of q.split(/\s+/).filter(Boolean).slice(0, 5)) { const re = new RegExp(esc(w), "i"); textAnd.push({ $or: [{ name: re }, { model: re }, { brand: re }, { network: re }, { battery: re }, { category: re }] }); }
     if (textAnd.length) {
       // Model search samajhdar: "Y 20" / "y20" bhi milay, aur compatible (dusre naam wale) products bhi
       let ids: any[] = [];
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
     const filter = { $and: and };
     const col = d.collection("products");
     const [rows, total] = await Promise.all([
-      col.find(filter, { projection: { name: 1, model: 1, brand: 1, category: 1, price: 1, wholesalePrice: 1, wholesale: 1, stock: 1, shopImgUrl: 1 } }).sort({ category: 1, name: 1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
+      col.find(filter, { projection: { name: 1, model: 1, brand: 1, network: 1, battery: 1, category: 1, price: 1, wholesalePrice: 1, wholesale: 1, stock: 1, shopImgUrl: 1 } }).sort({ category: 1, name: 1 }).skip((page - 1) * PAGE).limit(PAGE).toArray(),
       col.countDocuments(filter),
     ]);
     const base = { shopHidden: { $ne: true }, ...(cfg.hideOut ? { stock: { $gt: 0 } } : {}) };
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     const cp = new Map(cfg.catPhotos.map((x) => [catKey(x.cat), x.url]));
     const items = rows.map((p: any) => {
       const st = stockOf(p);
-      return { id: String(p._id), name: String(p.name || p.model || ""), category: String(p.category || ""), brand: String(p.brand || ""), price: priceOf(p, level), stock: cfg.showStock === "hide" ? (st > 0 ? 1 : 0) : st, img: (typeof p.shopImgUrl === "string" && p.shopImgUrl) || cp.get(catKey(p.category)) || "" };
+      return { id: String(p._id), name: String(p.name || p.model || ""), category: String(p.category || ""), brand: String(p.brand || ""), network: String(p.network || ""), battery: String(p.battery || ""), price: priceOf(p, level), stock: cfg.showStock === "hide" ? (st > 0 ? 1 : 0) : st, img: (typeof p.shopImgUrl === "string" && p.shopImgUrl) || cp.get(catKey(p.category)) || "" };
     }).filter((x) => x.price > 0);
     return NextResponse.json({
       shop: { title: shopTitle(cfg), tagline: cfg.tagline, whatsapp: shopWhatsApp(cfg), note: cfg.note, logo: cfg.logo, showStock: cfg.showStock, phone: SHOP.phones[0] || "" },

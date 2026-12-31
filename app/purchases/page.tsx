@@ -1,4 +1,5 @@
 "use client";
+import { variantTag } from "@/lib/variant";
 
 import { searchProducts } from "@/lib/searchRank";
 import { SHOP } from "@/lib/shop";
@@ -248,7 +249,7 @@ export default function Purchases() {
       {tip && tip.t.includes("/") && <div className={styles.tipBox} style={{ left: Math.max(8, Math.min(tip.x + 14, window.innerWidth - 440)), top: tip.y > window.innerHeight - 260 ? Math.max(8, tip.y - 230) : tip.y + 16 }}>{tip.t.split(/\s*\/\s*/).map((m, i) => <div key={i}>{m}</div>)}</div>}
       {active !== null && <div className={styles.picker}>
         <table className={styles.tbl}><thead><tr><th>Code</th><th>Product Name</th><th>Category</th><th>Brand</th><th>Cost</th><th>In Hand</th><th>Retail</th></tr></thead>
-          <tbody>{matches.map((p, mi) => <tr key={p._id} ref={mi === hl ? (el => el?.scrollIntoView({ block: "nearest" })) : undefined} className={`${styles.pickRow} ${Number(p.stock || 0) <= 0 ? styles.zeroRow : ""} ${mi === hl ? styles.pickOn : ""}`} onMouseDown={e => { e.preventDefault(); pick(active, p); }}><td>{p.code ?? p.sku ?? ""}</td><td className={styles.pnCell} onMouseEnter={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseMove={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseLeave={() => setTip(null)}>{p.name}</td><td>{p.category}</td><td>{p.brand}</td><td>{money(p.costPrice)}</td><td>{p.stock ?? 0}</td><td>{money(p.price)}</td></tr>)}
+          <tbody>{matches.map((p, mi) => <tr key={p._id} ref={mi === hl ? (el => el?.scrollIntoView({ block: "nearest" })) : undefined} className={`${styles.pickRow} ${Number(p.stock || 0) <= 0 ? styles.zeroRow : ""} ${mi === hl ? styles.pickOn : ""}`} onMouseDown={e => { e.preventDefault(); pick(active, p); }}><td>{p.code ?? p.sku ?? ""}</td><td className={styles.pnCell} onMouseEnter={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseMove={e => setTip({ t: String(p.name || ""), x: e.clientX, y: e.clientY })} onMouseLeave={() => setTip(null)}>{p.name}{variantTag(p) && <b style={{ marginLeft: 6, fontSize: "0.85em", color: "#0ea5e9", whiteSpace: "nowrap" }}>[{variantTag(p)}]</b>}</td><td>{p.category}</td><td>{p.brand}</td><td>{money(p.costPrice)}</td><td>{p.stock ?? 0}</td><td>{money(p.price)}</td></tr>)}
             {!matches.length && <tr><td colSpan={7} className={styles.dim}>Koi product nahi mila. <Link href={`/admin${(activeLine?.name || "").trim() ? `?name=${encodeURIComponent((activeLine?.name || "").trim())}` : ""}`} target="arifNewItem" rel="noopener">Naya item banayein</Link></td></tr>}</tbody></table>
       </div>}
     </section>

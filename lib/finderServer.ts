@@ -34,9 +34,9 @@ let cache: { at: number; rows: FProd[] } | null = null;
 export const bustProducts = () => { cache = null; };
 export async function loadProducts(d: Db): Promise<FProd[]> {
   if (cache && Date.now() - cache.at < 20000) return cache.rows;
-  const rows = (await d.collection("products").find({}).project({ name: 1, category: 1, stock: 1, price: 1, wholesalePrice: 1, wholesale: 1, code: 1, sku: 1, barcode: 1, shopImgUrl: 1 }).limit(20000).toArray()).map((p: any) => ({
+  const rows = (await d.collection("products").find({}).project({ name: 1, category: 1, stock: 1, price: 1, wholesalePrice: 1, wholesale: 1, code: 1, sku: 1, barcode: 1, network: 1, battery: 1, shopImgUrl: 1 }).limit(20000).toArray()).map((p: any) => ({
     id: String(p._id), name: String(p.name || ""), category: String(p.category || ""), stock: Number(p.stock || 0), price: Number(p.price || 0),
-    wholesale: Number(p.wholesalePrice ?? p.wholesale ?? 0), code: String(p.code || p.sku || p.barcode || ""), img: String(p.shopImgUrl || ""),
+    wholesale: Number(p.wholesalePrice ?? p.wholesale ?? 0), code: String(p.code || p.sku || p.barcode || ""), img: String(p.shopImgUrl || ""), tag: [p.network, p.battery].map((x: any) => String(x || "").trim()).filter(Boolean).join(" · "),
   })).filter((p) => p.name);
   cache = { at: Date.now(), rows }; return rows;
 }

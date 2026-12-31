@@ -91,7 +91,7 @@ export function scoreText(text: string, vs: string[]): number {
 export const sameModel = (a: string, b: string) => { const kb = keysOf(b); return keysOf(a).some((x) => x && kb.includes(x)); };
 
 export type FGroup = { id: string; kind: string; brand: string; models: string[]; note?: string; productIds?: string[]; source: "builtin" | "custom" };
-export type FProd = { id: string; name: string; category: string; stock: number; price: number; wholesale: number; code: string; img: string };
+export type FProd = { id: string; name: string; category: string; stock: number; price: number; wholesale: number; code: string; img: string; tag?: string };
 export type FHit = FProd & { parts: string[]; kind: string; family: string; match: "direct" | "compat"; score: number; via?: string; matched?: string[] };
 export type FGroupHit = FGroup & { hit: string[]; productCount: number; score: number };
 

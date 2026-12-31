@@ -3,7 +3,7 @@
 import StoreLogin from "./StoreLogin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-type Item = { id: string; name: string; category: string; brand: string; price: number; stock: number; img: string };
+type Item = { id: string; name: string; category: string; brand: string; network?: string; battery?: string; price: number; stock: number; img: string };
 type Cat = { shop: { logo?: string; title: string; tagline: string; whatsapp: string; note: string; showStock: string; phone: string }; customer: { name: string } | null; level: string; cats: string[]; items: Item[]; total: number; page: number; pages: number; closed?: boolean; public?: boolean };
 const money = (n: number) => Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 });
 const CART_KEY = "na-store-cart";
@@ -88,7 +88,7 @@ export default function StorePage() {
       <div className="stGrid">
         {items.map((it) => { const inCart = cart[it.id]?.qty || 0; const out = it.stock <= 0; return <div className="stCard" key={it.id}>
           <div className="stImg">{it.img ? <img src={it.img} alt={it.name} loading="lazy" /> : <Logo url={data?.shop.logo} big />}</div>
-          <div className="stBody"><div className="stCat">{it.category}</div><div className="stName">{it.name}</div>
+          <div className="stBody"><div className="stCat">{it.category}</div><div className="stName">{it.name}{(it.network || it.battery) && <span style={{ marginLeft: 6, fontSize: "0.85em", color: "#0ea5e9" }}>[{[it.network, it.battery].filter(Boolean).join(" · ")}]</span>}</div>
             <div className="stRow"><b className="stPrice">Rs. {money(it.price)}</b>
               {data?.shop.showStock !== "hide" || out ? <span className={out ? "stBad" : "stOk"}>{out ? "Stock khatam" : data?.shop.showStock === "count" ? `Stock ${it.stock}` : "Available"}</span> : <span className="stOk">Available</span>}</div>
             {data?.public ? (wa ? <a className="stAdd" style={{ textAlign: "center", textDecoration: "none" }} href={`https://wa.me/${wa}?text=${encodeURIComponent("Assalam o Alaikum, mujhe ye item chahiye: " + it.name)}`} target="_blank" rel="noreferrer">💬 WhatsApp par puchein</a> : null) : inCart ? <div className="stQty"><button onClick={() => add(it, -1)}>−</button><b>{inCart}</b><button onClick={() => add(it, 1)}>+</button></div> : <button className="stAdd" onClick={() => add(it, 1)}>{out ? "Order par mangwayein" : "➕ Add"}</button>}

@@ -14,7 +14,7 @@ const brands = ["Infinix", "Tecno", "Itel", "Vivo", "Oppo", "Realme", "OnePlus",
 const baseOptions: Record<string, string[]> = {
   category: cats, brand: brands, brandType: ["Phone", "Parts", "Accessories", "Other"],
   bin: ["Main Bin", "Rack A", "Rack B", "Store"], itemType: ["Part", "Accessory", "Phone", "Service", "Tool", "Other"],
-  productGroup: ["Mobile Parts", "Accessories", "Phones", "Tools", "Services"], uom: ["PCS", "SET", "BOX", "PAIR", "KG", "OTHER"], branch: ["Main Branch"],
+  productGroup: ["Mobile Parts", "Accessories", "Phones", "Tools", "Services"], uom: ["PCS", "SET", "BOX", "PAIR", "KG", "OTHER"], branch: ["Main Branch"], network: ["3G", "4G", "5G", "4G+5G"], battery: [],
 };
 const tabs = ["New Product", "Multi Supplier", "Product List", "Price Level", "Opening"] as const;
 type Tab = (typeof tabs)[number];
@@ -23,14 +23,14 @@ type Form = {
   code: string; barcode: string; name: string; brand: string; brandType: string;
   bin: string; category: string; itemType: string; productGroup: string; uom: string;
   costPrice: string; price: string; wholesale: string;
-  branch: string; openingQty: string; description: string; sku: string; warrantyDays: string;
+  branch: string; openingQty: string; description: string; sku: string; warrantyDays: string; network: string; battery: string;
 };
 
 const blank: Form = {
   code: "", barcode: "", name: "", brand: "", brandType: "", bin: "", category: cats[0],
   itemType: "Part", productGroup: "", uom: "PCS", costPrice: "0",
   price: "0", wholesale: "0", branch: "Main Branch",
-  openingQty: "0", description: "", sku: "", warrantyDays: "0",
+  openingQty: "0", description: "", sku: "", warrantyDays: "0", network: "", battery: "",
 };
 
 function num(v: string) { return Number(v || 0); }
@@ -143,7 +143,7 @@ export default function Admin() {
   function loadProduct(p: any) {
     setSelectedId(String(p._id || ""));
     touched.current = { brand: true, category: true, brandType: true, productGroup: true, itemType: true };
-    setForm({ ...blank, ...p, code: String(p.code ?? p.sku ?? ""), barcode: String(p.barcode ?? p.code ?? ""), name: String(p.name ?? ""), brand: String(p.brand ?? ""), brandType: String(p.brandType ?? ""), bin: String(p.bin ?? ""), category: String(p.category ?? cats[0]), itemType: String(p.itemType ?? "Part"), productGroup: String(p.productGroup ?? ""), uom: String(p.uom ?? "PCS"), costPrice: String(p.costPrice ?? "0"), price: String(p.price ?? "0"), wholesale: String(p.wholesale ?? p.wholesalePrice ?? "0"), branch: String(p.branch ?? "Main Branch"), openingQty: String(p.openingQty ?? p.stock ?? "0"), description: String(p.description ?? ""), sku: String(p.sku ?? ""), warrantyDays: String(p.warrantyDays ?? "0") });
+    setForm({ ...blank, ...p, code: String(p.code ?? p.sku ?? ""), barcode: String(p.barcode ?? p.code ?? ""), name: String(p.name ?? ""), brand: String(p.brand ?? ""), brandType: String(p.brandType ?? ""), bin: String(p.bin ?? ""), category: String(p.category ?? cats[0]), itemType: String(p.itemType ?? "Part"), productGroup: String(p.productGroup ?? ""), uom: String(p.uom ?? "PCS"), costPrice: String(p.costPrice ?? "0"), price: String(p.price ?? "0"), wholesale: String(p.wholesale ?? p.wholesalePrice ?? "0"), branch: String(p.branch ?? "Main Branch"), openingQty: String(p.openingQty ?? p.stock ?? "0"), description: String(p.description ?? ""), sku: String(p.sku ?? ""), warrantyDays: String(p.warrantyDays ?? "0"), network: String(p.network ?? ""), battery: String(p.battery ?? "") });
     setTab("New Product");
   }
 
@@ -158,7 +158,7 @@ export default function Admin() {
         code: form.code, barcode: form.barcode, name: form.name, brand: form.brand, brandType: form.brandType,
         bin: form.bin, category: form.category, itemType: form.itemType, productGroup: form.productGroup, uom: form.uom,
         costPrice: num(form.costPrice), price: num(form.price), wholesale: num(form.wholesale),
-        branch: form.branch, ...(selectedId ? {} : { openingQty: num(form.openingQty), stock: num(form.openingQty) }), description: form.description, sku: form.sku || form.code, warrantyDays: num(form.warrantyDays)
+        branch: form.branch, ...(selectedId ? {} : { openingQty: num(form.openingQty), stock: num(form.openingQty) }), description: form.description, sku: form.sku || form.code, warrantyDays: num(form.warrantyDays), network: form.network.trim(), battery: form.battery.trim()
       };
       const r = await fetch("/api/data", { method: selectedId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!r.ok) throw new Error();
@@ -200,6 +200,8 @@ export default function Admin() {
           <SelectWithN label="Item Type" value={form.itemType} options={choices("itemType")} onChange={v => set("itemType", v)} onAdd={() => void addOption("itemType", "Item Type")}/>
           <SelectWithN label="Product Group" value={form.productGroup} options={choices("productGroup")} onChange={v => set("productGroup", v)} onAdd={() => void addOption("productGroup", "Product Group")}/>
           <SelectWithN label="UOM" value={form.uom} options={choices("uom")} onChange={v => set("uom", v)} onAdd={() => void addOption("uom", "UOM")}/>
+          <SelectWithN label="Network (opt.)" value={form.network} options={choices("network", "")} onChange={v => set("network", v)} onAdd={() => void addOption("network", "Network")}/>
+          <SelectWithN label="Battery (opt.)" value={form.battery} options={choices("battery", "")} onChange={v => set("battery", v)} onAdd={() => void addOption("battery", "Battery")}/>
         </div>
         <div className={styles.right}>
           <div className={styles.two}><Field label="Cost" value={form.costPrice} onChange={v => updateField("costPrice", v)} type="number"/><Field label="Retail" value={form.price} onChange={v => updateField("price", v)} type="number"/></div>
@@ -212,7 +214,7 @@ export default function Admin() {
       <section className={styles.actions}><button className={styles.save} onClick={save} disabled={busy}>▣ {busy ? "Saving..." : "Save"} (Ctrl+S)</button><button className={styles.edit} onClick={() => selectedId ? save() : alert("Product List se product select karein.")}>✎ Edit</button><button className={styles.newBtn} onClick={() => newProduct()}>＋ New (Alt+N)</button><Link href="/" className={styles.back}>← Dashboard</Link></section>
     </>}
 
-    {tab === "Product List" && <section className={styles.listPanel}><div className={styles.listTop}><h2>Product List ({filtered.length})</h2><input placeholder="Search name / code / brand / barcode..." value={search} onChange={e => setSearch(e.target.value)}/><button onClick={() => newProduct()}>＋ New Product</button></div><div className={styles.tableWrap}><table><thead><tr><th>Code</th><th>Barcode</th><th>Product Name</th><th>Category</th><th>Brand Type</th><th>Brand</th><th>Cost</th><th>Retail</th><th>W.Rate</th><th>Qty In Hand</th><th>Action</th></tr></thead><tbody>{filtered.map(p => <tr key={p._id} className={Number(p.stock ?? 0) <= 0 ? styles.zeroStock : ""}><td>{p.code ?? p.sku ?? "-"}</td><td>{p.barcode ?? "-"}</td><td title={p.name}><span>{p.name}</span></td><td>{p.category ?? "-"}</td><td>{p.brandType ?? "-"}</td><td>{p.brand ?? "-"}</td><td>{p.costPrice ?? 0}</td><td>{p.price ?? 0}</td><td>{p.wholesale ?? 0}</td><td>{Number(p.stock ?? 0) <= 0 ? "⚠ 0 (Stock zero)" : p.stock}</td><td><button onClick={() => loadProduct(p)}>Edit</button></td></tr>)}</tbody></table></div><BottomFilter items={products} cat={fCat} setCat={setFCat} bt={fType} setBt={setFType} zero={fZero} setZero={setFZero} shown={filtered.length} /></section>}
+    {tab === "Product List" && <section className={styles.listPanel}><div className={styles.listTop}><h2>Product List ({filtered.length})</h2><input placeholder="Search name / code / brand / barcode..." value={search} onChange={e => setSearch(e.target.value)}/><button onClick={() => newProduct()}>＋ New Product</button></div><div className={styles.tableWrap}><table><thead><tr><th>Code</th><th>Barcode</th><th>Product Name</th><th>Category</th><th>Brand Type</th><th>Brand</th><th>Network</th><th>Battery</th><th>Cost</th><th>Retail</th><th>W.Rate</th><th>Qty In Hand</th><th>Action</th></tr></thead><tbody>{filtered.map(p => <tr key={p._id} className={Number(p.stock ?? 0) <= 0 ? styles.zeroStock : ""}><td>{p.code ?? p.sku ?? "-"}</td><td>{p.barcode ?? "-"}</td><td title={p.name}><span>{p.name}</span></td><td>{p.category ?? "-"}</td><td>{p.brandType ?? "-"}</td><td>{p.brand ?? "-"}</td><td>{p.network || "-"}</td><td>{p.battery || "-"}</td><td>{p.costPrice ?? 0}</td><td>{p.price ?? 0}</td><td>{p.wholesale ?? 0}</td><td>{Number(p.stock ?? 0) <= 0 ? "⚠ 0 (Stock zero)" : p.stock}</td><td><button onClick={() => loadProduct(p)}>Edit</button></td></tr>)}</tbody></table></div><BottomFilter items={products} cat={fCat} setCat={setFCat} bt={fType} setBt={setFType} zero={fZero} setZero={setFZero} shown={filtered.length} /></section>}
 
     {tab === "Opening" && <OpeningPanel products={products} reload={load} />}
 
@@ -255,7 +257,7 @@ function OptionManager({ type, label, options, products, categories, initialCate
   type: string; label: string; options: any[]; products: any[]; categories: string[]; initialCategory: string;
   existing: (type: string, category: string) => string[]; onClose: () => void; onPick: (name: string, category: string) => void; reload: () => Promise<unknown> | void;
 }) {
-  const scoped = type !== "category" && type !== "branch";
+  const scoped = type !== "category" && type !== "branch" && type !== "network" && type !== "battery";
   const [tab, setTab] = useState<"new" | "list">("new");
   const [cat, setCat] = useState(initialCategory || categories[0] || "");
   const [draft, setDraft] = useState("");
