@@ -218,9 +218,9 @@ export default function Admin() {
 
     {tab === "Opening" && <OpeningPanel products={products} reload={load} />}
 
-    {tab === "Multi Supplier" && <section className={styles.simplePanel}><h2>Multi Supplier</h2><p className={styles.muted}>Supplier details product ke saath maintain karne ke liye.</p><div className={styles.supplierGrid}><input placeholder="Supplier Name"/><input placeholder="Supplier Code"/><input placeholder="Purchase Rate" type="number"/><input placeholder="Supplier Item Code"/><button className={styles.save}>＋ Add Supplier</button></div></section>}
+    {tab === "Multi Supplier" && <MultiSupplierPanel products={products} reload={load} />}
 
-    {tab === "Price Level" && <section className={styles.simplePanel}><h2>Price Level</h2><p className={styles.muted}>Retail aur wholesale ke saath additional sale levels set karein.</p><div className={styles.levelGrid}>{["Level 0", "Level 1", "Level 2", "Level 3"].map((x,i) => <div className={styles.levelCard} key={x}><b>{x}</b><input placeholder="Price" type="number"/><input placeholder="Discount %" type="number" defaultValue={i === 0 ? 0 : ""}/></div>)}</div></section>}
+    {tab === "Price Level" && <PriceLevelPanel products={products} reload={load} />}
     {mgr && <OptionManager type={mgr.type} label={mgr.label} options={options} products={products} categories={choices("category", "")} initialCategory={form.category}
       existing={(t, c) => choices(t, c)}
       onClose={() => setMgr(null)} reload={load}
@@ -348,4 +348,93 @@ function OptionManager({ type, label, options, products, categories, initialCate
       </div>
     </section>
   </div>;
+}
+
+
+function useProductPick(products: any[]) {
+  const [q, setQ] = useState("");
+  const [id, setId] = useState("");
+  const list = q.trim() ? searchProducts(products, q).slice(0, 12) : [];
+  const sel = products.find(p => String(p._id) === id) || null;
+  return { q, setQ, id, setId, list, sel };
+}
+
+async function patchProduct(id: string, data: Record<string, unknown>) {
+  const r = await fetch("/api/data", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "products", id, ...data }) });
+  return r.ok;
+}
+
+function ProductPicker({ pk }: { pk: ReturnType<typeof useProductPick> }) {
+  return <div style={{ marginBottom: 12 }}>
+    <input placeholder="Product search karein (naam / code)" value={pk.q} onChange={e => { pk.setQ(e.target.value); pk.setId(""); }} style={{ width: "100%", maxWidth: 420, padding: 8 }} />
+    {!pk.sel && pk.list.length > 0 && <div style={{ maxWidth: 420, border: "1px solid #888", borderRadius: 6, marginTop: 4 }}>{pk.list.map(p => <div key={p._id} onClick={() => { pk.setId(String(p._id)); pk.setQ(String(p.name || "")); }} style={{ padding: "6px 8px", cursor: "pointer", borderBottom: "1px solid #8884" }}>{p.code ? `${p.code} · ` : ""}{p.name}</div>)}</div>}
+  </div>;
+}
+
+function MultiSupplierPanel({ products, reload }: { products: any[]; reload: () => Promise<unknown> | void }) {
+  const pk = useProductPick(products);
+  const [rows, setRows] = useState<any[]>([]);
+  const [msg, setMsg] = useState("");
+  const [draft, setDraft] = useState({ name: "", code: "", rate: "", itemCode: "" });
+  useEffect(() => { setRows(Array.isArray(pk.sel?.supplierList) ? pk.sel.supplierList : []); setMsg(""); }, [pk.sel?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function persist(next: any[], text: string) {
+    if (!pk.sel) return;
+    const ok = await patchProduct(String(pk.sel._id), { supplierList: next });
+    if (ok) { setRows(next); setMsg(text); await reload(); } else setMsg("Save nahi hua.");
+  }
+  function add() {
+    if (!draft.name.trim()) { setMsg("Supplier ka naam likhein."); return; }
+    void persist([...rows, { name: draft.name.trim(), code: draft.code.trim(), rate: Number(draft.rate) || 0, itemCode: draft.itemCode.trim() }], "✔ Supplier add ho gaya.");
+    setDraft({ name: "", code: "", rate: "", itemCode: "" });
+  }
+  return <section className={styles.simplePanel}><h2>Multi Supplier</h2>
+    <p className={styles.muted}>Ek product ke kai suppliers (alag rate aur unka apna item code) yahan rakhein.</p>
+    <ProductPicker pk={pk} />
+    {pk.sel && <>
+      <table style={{ width: "100%", maxWidth: 720, marginBottom: 10 }}><thead><tr><th align="left">Supplier</th><th align="left">Code</th><th align="right">Purchase Rate</th><th align="left">Supplier Item Code</th><th /></tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.code}</td><td align="right">{Number(r.rate || 0).toLocaleString()}</td><td>{r.itemCode}</td><td><button type="button" onClick={() => { if (window.confirm(`"${r.name}" hata dein?`)) void persist(rows.filter((_, j) => j !== i), "✔ Hata diya."); }}>🗑</button></td></tr>)}
+          {!rows.length && <tr><td colSpan={5} className={styles.muted}>Abhi is product ka koi supplier nahi.</td></tr>}</tbody></table>
+      <div className={styles.supplierGrid}>
+        <input placeholder="Supplier Name" list="ms-sup" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+        <input placeholder="Supplier Code" value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} />
+        <input placeholder="Purchase Rate" type="number" value={draft.rate} onChange={e => setDraft({ ...draft, rate: e.target.value })} />
+        <input placeholder="Supplier Item Code" value={draft.itemCode} onChange={e => setDraft({ ...draft, itemCode: e.target.value })} />
+        <button type="button" className={styles.save} onClick={add}>＋ Add Supplier</button>
+      </div>
+    </>}
+    {msg && <p className={styles.muted}>{msg}</p>}
+  </section>;
+}
+
+function PriceLevelPanel({ products, reload }: { products: any[]; reload: () => Promise<unknown> | void }) {
+  const pk = useProductPick(products);
+  const [f, setF] = useState({ price: "", wholesale: "", l2: "", d2: "" });
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    const p = pk.sel;
+    setF({ price: String(p?.price ?? ""), wholesale: String(p?.wholesale ?? p?.wholesalePrice ?? ""), l2: String(p?.level2Price ?? ""), d2: String(p?.level2Discount ?? "") });
+    setMsg("");
+  }, [pk.sel?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const l2Final = (Number(f.l2) || Number(f.price) || 0) * (1 - (Number(f.d2) || 0) / 100);
+  async function save() {
+    if (!pk.sel) return;
+    const ok = await patchProduct(String(pk.sel._id), { price: Number(f.price) || 0, wholesale: Number(f.wholesale) || 0, level2Price: Number(f.l2) || 0, level2Discount: Number(f.d2) || 0 });
+    setMsg(ok ? "✔ Save ho gaya." : "Save nahi hua.");
+    if (ok) await reload();
+  }
+  const box = (label: string, key: "price" | "wholesale" | "l2" | "d2", ph: string) => <label style={{ display: "grid", gap: 4 }}>{label}<input type="number" placeholder={ph} value={f[key]} onChange={e => setF({ ...f, [key]: e.target.value })} /></label>;
+  return <section className={styles.simplePanel}><h2>Price Level</h2>
+    <p className={styles.muted}>POS ke &quot;Level&quot; menu ke rate. Level 0 = Retail, Level 1 = Wholesale, Level 2 = special rate (is par Discount % bhi lagta hai), Level 3 = Purchase Cost (khud-ba-khud).</p>
+    <ProductPicker pk={pk} />
+    {pk.sel && <>
+      <div className={styles.levelGrid}>
+        <div className={styles.levelCard}><b>Level 0 · Retail</b>{box("Price", "price", "Retail price")}</div>
+        <div className={styles.levelCard}><b>Level 1 · Wholesale</b>{box("Price", "wholesale", "Wholesale price")}</div>
+        <div className={styles.levelCard}><b>Level 2 · Special</b>{box("Price", "l2", "Khali = Retail")}{box("Discount %", "d2", "0")}<small>POS rate: Rs. {Math.round(l2Final * 100) / 100}</small></div>
+        <div className={styles.levelCard}><b>Level 3 · Cost</b><small>Rs. {Number(pk.sel.costPrice || 0).toLocaleString()} (Purchase se aata hai)</small></div>
+      </div>
+      <button type="button" className={styles.save} onClick={() => void save()}>Save Levels</button>
+    </>}
+    {msg && <p className={styles.muted}>{msg}</p>}
+  </section>;
 }

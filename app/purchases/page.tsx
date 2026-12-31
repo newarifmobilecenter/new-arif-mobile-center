@@ -122,7 +122,7 @@ export default function Purchases() {
   function scanBarcode() {
     const v = barcode.trim().toLowerCase();
     if (!v) return;
-    const p = products.find(x => [x.barcode, x.code, x.sku].some(f => String(f ?? "").toLowerCase() === v));
+    const p = products.find(x => [x.barcode, x.code, x.sku, ...(Array.isArray(x.altCodes) ? x.altCodes : [])].some(f => String(f ?? "").toLowerCase() === v));
     if (!p) { setMsg({ text: "Is barcode ka product nahi mila.", ok: false }); return; }
     setLines(cur => {
       const same = cur.find(l => l.productId === String(p._id));

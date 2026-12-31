@@ -315,7 +315,11 @@ export default function POS() {
     if (selectedLevel === "cost") return Number(p.costPrice ?? 0);
     if (selectedLevel === "last") return lastSaleForProduct(String(p._id), customerOverride)?.price ?? Number(p.price ?? p.salePrice ?? 0);
     if (selectedLevel === "1") return Number(p.wholesalePrice ?? p.wholesale ?? p.price ?? 0);
-    if (selectedLevel === "2") return Number(p.retailPrice ?? p.salePrice ?? p.price ?? 0);
+    if (selectedLevel === "2") {
+      const base = Number((p as any).level2Price || p.retailPrice || p.salePrice || p.price || 0);
+      const d = Number((p as any).level2Discount || 0);
+      return d > 0 ? Math.round(base * (1 - d / 100) * 100) / 100 : base;
+    }
     return Number(p.price ?? p.salePrice ?? p.retailPrice ?? 0);
   }
 
@@ -391,7 +395,7 @@ export default function POS() {
     const value = (code ?? barcode).trim().toLowerCase();
     if (!value) return;
     const product = products.find((p) =>
-      [p.barcode, p.sku, p.code, p.model, p.name]
+      [p.barcode, p.sku, p.code, p.model, p.name, ...(Array.isArray((p as any).altCodes) ? (p as any).altCodes : [])]
         .filter(Boolean)
         .some((x: any) => String(x).toLowerCase() === value)
     );
@@ -853,7 +857,7 @@ export default function POS() {
             <label>Net Total<input className={styles.netInput} value={money(netTotal)} readOnly /></label>
             <label>Cash Rec:<input type="number" value={saleType === "CASH" ? String(Math.round(netTotal * 100) / 100) : paid} readOnly={saleType === "CASH"} title={saleType === "CASH" ? "CASH sale: poora paisa mil gaya" : ""} onChange={(e) => setPaid(e.target.value)} /></label>
             <label>Remaining<input value={money(remaining)} readOnly /></label>
-            <label>Level / Price Level<select value={level} onChange={(e) => changeLevel(e.target.value)}><option value="0">Level 0 · Retail</option><option value="1">Level 1 · Wholesale</option><option value="2">Level 2 · Retail Price</option><option value="cost">Level 3 · Purchase Cost</option><option value="last">Last Level · This Customer</option></select></label>
+            <label>Level / Price Level<select value={level} onChange={(e) => changeLevel(e.target.value)}><option value="0">Level 0 · Retail</option><option value="1">Level 1 · Wholesale</option><option value="2">Level 2 · Special Price</option><option value="cost">Level 3 · Purchase Cost</option><option value="last">Last Level · This Customer</option></select></label>
           </div>
         </section>
 
