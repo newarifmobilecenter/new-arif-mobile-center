@@ -25,7 +25,7 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
   const router = useRouter();
   const now = new Date();
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [shop, setShop] = useState<ShopInfo>({ shopkeeper: SHOP_KEEPERS[0].name, shopName: SHOP.shortUpper, address: SHOP.address, phone: SHOP_KEEPERS[0].phone, shopkeepers: [] });
+  const [shop, setShop] = useState<ShopInfo>({ shopkeeper: (SHOP_KEEPERS[2] || SHOP_KEEPERS[0]).name, shopName: SHOP.shortUpper, address: SHOP.address, phone: (SHOP_KEEPERS[2] || SHOP_KEEPERS[0]).phone, shopkeepers: [] });
   const [customerId, setCustomerId] = useState(initialCustomerId);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -47,6 +47,21 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
   const [customReminderDate, setCustomReminderDate] = useState("");
   const [deliveryMode, setDeliveryMode] = useState("PICKUP");
   const [remarks, setRemarks] = useState("");
+  // "For assistance" (KEEPER3) pehla option; Ref = is mobile ko banane wala (N button se naya naam).
+  const KEEPERS = [SHOP_KEEPERS[2] || SHOP_KEEPERS[0], SHOP_KEEPERS[0], SHOP_KEEPERS[1]].filter(Boolean);
+  const [technician, setTechnician] = useState("");
+  const [techs, setTechs] = useState<string[]>([]);
+  useEffect(() => { fetch("/api/data?collection=productOptions&limit=5000", { cache: "no-store" }).then((r) => r.json()).then((x) => setTechs((Array.isArray(x) ? x : x?.data || []).filter((o: any) => o.type === "technician" && o.name).map((o: any) => String(o.name)))).catch(() => {}); }, []);
+  async function addTech() {
+    const n = (window.prompt("Naya Ref / banane wale ka naam:") || "").trim();
+    if (!n) return;
+    if (!techs.some((t) => t.toLowerCase() === n.toLowerCase())) {
+      const r = await fetch("/api/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection: "productOptions", type: "technician", name: n, category: "" }) });
+      if (!r.ok) { notify("Naam save nahi hua (ijazat nahi?). Phir bhi is repair mein likha gaya hai."); }
+      else setTechs((c) => [...c, n]);
+    }
+    setTechnician(n);
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [products, setProducts] = useState<any[]>([]);
@@ -81,7 +96,7 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
     ]).then(([customerData, shopData]) => {
       setCustomers(Array.isArray(customerData) ? customerData : []);
       if (shopData && !shopData.error) {
-        setShop((current) => ({ ...current, ...shopData, shopkeeper: SHOP_KEEPERS[0].name, phone: SHOP_KEEPERS[0].phone }));
+        setShop((current) => ({ ...current, ...shopData, shopkeeper: (SHOP_KEEPERS[2] || SHOP_KEEPERS[0]).name, phone: (SHOP_KEEPERS[2] || SHOP_KEEPERS[0]).phone }));
         if (shopData.nextToken) setTokenNo(String(shopData.nextToken));
       }
     }).catch(() => setError("Customer or shop information could not be loaded."));
@@ -150,7 +165,7 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
           expectedReadyAt: new Date(readyValue).toISOString(), totalBill: Number(totalBill), paid: Number(paid),
           paymentMethod, paymentReminderDate: remaining > 0 ? reminderDate() : "", deliveryMode,
           parts: chosen.map((p) => ({ productId: String(p._id), name: String(p.name || ""), qty: 1, price: rateOf(p) })),
-          remarks, shopkeeper: shop.shopkeeper.trim() || SHOP_KEEPERS[0].name, shopPhone: shop.phone || SHOP_KEEPERS[0].phone, shopAddress: shop.address,
+          remarks, technician: technician.trim(), shopkeeper: shop.shopkeeper.trim() || KEEPERS[0].name, shopPhone: shop.phone || KEEPERS[0].phone, shopAddress: shop.address,
         }),
       });
       const data = await response.json();
@@ -269,7 +284,8 @@ export default function RepairForm({ initialCustomerId = "" }: { initialCustomer
       <h2>Delivery</h2>
       <div className={styles.formGrid}>
         <label className={styles.field}>Handover plan<select value={deliveryMode} onChange={(event) => setDeliveryMode(event.target.value)}><option value="PICKUP">Customer pickup</option><option value="DELIVERY">Mobile delivery</option></select></label>
-        <label className={styles.field}>Shopkeeper / Contact (slip par sirf yehi chhapega)<select value={shop.shopkeeper} onChange={(event) => { const k = SHOP_KEEPERS.find((x) => x.name === event.target.value) || SHOP_KEEPERS[0]; setShop((current) => ({ ...current, shopkeeper: k.name, phone: k.phone })); }}>{SHOP_KEEPERS.map((k) => <option key={k.name} value={k.name}>{k.name} — {k.phone}</option>)}</select></label>
+        <label className={styles.field}>Shopkeeper / Contact (slip par sirf yehi chhapega)<select value={shop.shopkeeper} onChange={(event) => { const k = KEEPERS.find((x) => x.name === event.target.value) || KEEPERS[0]; setShop((current) => ({ ...current, shopkeeper: k.name, phone: k.phone })); }}>{KEEPERS.map((k) => <option key={k.name} value={k.name}>{k.name} — {k.phone}</option>)}</select></label>
+        <label className={styles.field}>Ref (is mobile ko kaun bana raha hai)<span style={{ display: "flex", gap: 6 }}><input list="tech-list" value={technician} onChange={(event) => setTechnician(event.target.value)} maxLength={80} placeholder="Naam chunein / likhein" style={{ flex: 1 }} /><button type="button" onClick={() => void addTech()} title="Naya naam jorein" style={{ minWidth: 34 }}>N</button></span><datalist id="tech-list">{techs.map((t) => <option key={t} value={t} />)}</datalist></label>
         <label className={`${styles.field} ${styles.wide}`}>Remarks<textarea value={remarks} onChange={(event) => setRemarks(event.target.value)} maxLength={1500} /></label>
       </div>
       <p className={styles.muted}>Shop details: {shop.address || SHOP.address}</p>

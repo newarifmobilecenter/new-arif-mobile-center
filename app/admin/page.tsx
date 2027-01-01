@@ -7,6 +7,9 @@ import SearchSelect from "@/app/components/SearchSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./admin.module.css";
+import NameAssist from "@/app/components/NameAssist";
+import { buildVocab } from "@/lib/vocab";
+import { detectNetwork, DEFAULT_NET_RULES, NETWORK_RULES_TYPE, NetRule } from "@/lib/networkRules";
 import { applyRules, detectBrand, matchBrandRule, AUTO_RULES_TYPE, BRAND_RULES_TYPE, DEFAULT_RULES, AutoRule, withNewDefaults, canonCategory } from "@/lib/autoRules";
 
 const cats = ["Displays / LCD", "Displays / INCELL / TFT", "Displays LED ORG", "Batteries", "Charging Ports", "Speakers / Mic", "Cameras", "Buttons / Flex", "Body / Housing", "Repairing Parts", "Tools", "Other Parts"];
@@ -114,6 +117,16 @@ export default function Admin() {
     setForm(f => ({ ...f, [k]: v, ...(k === "category" ? { brand: touched.current.brand ? f.brand : "", brandType: "" } : {}) }));
   };
 
+  const vocab = useMemo(() => buildVocab(products, [...baseOptions.brand, ...options.filter(o => o.type === "brand" || o.type === "category").map(o => String(o.name || ""))]), [products, options]);
+  const netRules: NetRule[] = useMemo(() => { const s = options.find(o => o.type === NETWORK_RULES_TYPE); return Array.isArray(s?.rules) && s.rules.length ? s.rules : DEFAULT_NET_RULES; }, [options]);
+  // Naam likh kar bahar aane par: "redmi 13 4g oca glass" -> Network 4G aur naam "Redmi 13 oca glass".
+  function finalizeName() {
+    setForm(cur => {
+      const hit = detectNetwork(cur.name, netRules);
+      if (!hit || (cur.network && cur.network !== hit.network)) return cur;
+      return { ...cur, name: hit.name, network: hit.network };
+    });
+  }
   function changeName(value: string) {
     setForm(current => {
       const next: Form = { ...current, name: value };
@@ -201,7 +214,7 @@ export default function Admin() {
         <div className={styles.left}>
           <Field label="Code" value={form.code} onChange={v => updateField("code", v)} />
           <Field label="Barcode" value={form.barcode} onChange={v => updateField("barcode", v)} />
-          <Field label="Product Name" value={form.name} onChange={changeName} />
+          <NameAssist label="Product Name" value={form.name} onChange={changeName} onBlur={finalizeName} vocab={vocab} styles={styles} />
           <SelectWithN label="Make / Brand" value={form.brand} options={choices("brand")} onChange={v => set("brand", v)} onAdd={() => void addOption("brand", "Make / Brand")}/>
           <SelectWithN label="Category" value={form.category} options={choices("category", "")} onChange={v => set("category", v)} onAdd={() => void addOption("category", "Category")}/>
           <SelectWithN label="Brand Type" value={form.brandType} options={choices("brandType")} onChange={v => set("brandType", v)} onAdd={() => void addOption("brandType", "Brand Type")}/>

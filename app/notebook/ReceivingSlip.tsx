@@ -18,6 +18,7 @@ type RepairSlipData = {
   shopAddress?: string;
   shopPhone?: string;
   shopkeeper?: string;
+  technician?: string;
 };
 
 const accessoryOptions = ["SIM", "Memory Card", "Simtray", "Battery"];
@@ -108,6 +109,7 @@ export default function ReceivingSlip({ repair }: { repair: RepairSlipData }) {
         <b>Shopkeeper:</b>
         <strong>{keeper || "-"}</strong>
         {phone && <div className={styles.rsPhoneRow}><strong>{phone}</strong></div>}
+        {(repair.technician || "").trim() && <div className={styles.rsPhoneRow}>Ref: <strong>{repair.technician}</strong></div>}
       </div>
     </div>
     <div className={styles.rsFoot}>Quality Service | Happy Customers</div>

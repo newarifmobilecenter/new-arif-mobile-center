@@ -179,6 +179,7 @@ export function normalizeRepairInput(input: any, options: { creating?: boolean; 
     paymentReminderAt,
     expectedReadyAt,
     receivedAt,
+    technician: text(input.technician, "Ref / banane wala", 80),
     shopkeeper: text(input.shopkeeper, "Shopkeeper", 120),
     shopPhone: text(input.shopPhone, "Shop phone", 40),
     shopAddress: text(input.shopAddress, "Shop address", 240),

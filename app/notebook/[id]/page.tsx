@@ -112,7 +112,7 @@ function RepairDetailPage() {
       accessories: repair.accessories || [], imei: repair.imei || "", devicePassword: repair.devicePassword || "",
       expectedReadyAt: localDateTime(repair.expectedReadyAt), totalBill: String(repair.totalBill ?? repair.agreedRate ?? 0),
       paymentReminderDate: repair.paymentReminderAt ? new Date(repair.paymentReminderAt).toISOString().slice(0, 10) : "",
-      deliveryMode: repair.deliveryMode || "PICKUP", remarks: repair.remarks || "", shopkeeper: repair.shopkeeper || "", customerName: repair.customerName || "", customerPhone: repair.customerPhone || "",
+      deliveryMode: repair.deliveryMode || "PICKUP", remarks: repair.remarks || "", shopkeeper: repair.shopkeeper || "", technician: repair.technician || "", customerName: repair.customerName || "", customerPhone: repair.customerPhone || "",
     });
     setEditing(true);
   }
@@ -214,6 +214,7 @@ function RepairDetailPage() {
       <div className={styles.formGrid}>
         <label className={styles.field}>Customer Name<input value={edit.customerName} onChange={(event) => setEdit({ ...edit, customerName: event.target.value })} required /></label>
         <label className={styles.field}>Customer Phone<input inputMode="tel" value={edit.customerPhone} onChange={(event) => setEdit({ ...edit, customerPhone: event.target.value })} /></label>
+        <label className={styles.field}>Ref (banane wala)<input value={edit.technician || ""} onChange={(event) => setEdit({ ...edit, technician: event.target.value })} maxLength={80} /></label>
         <label className={styles.field}>Mobile Model<input value={edit.model} onChange={(event) => setEdit({ ...edit, model: event.target.value })} required /></label>
         <label className={styles.field}>Mobile Type<select value={edit.mobileType} onChange={(event) => setEdit({ ...edit, mobileType: event.target.value })}>{["Android", "iPhone", "Keypad", "Other"].map((value) => <option key={value}>{value}</option>)}</select></label>
         <label className={`${styles.field} ${styles.wide}`}>Fault / Problem<textarea value={edit.fault} onChange={(event) => setEdit({ ...edit, fault: event.target.value })} required /></label>

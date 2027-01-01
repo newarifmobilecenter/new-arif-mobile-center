@@ -12,6 +12,7 @@ import UsersPanel from "./UsersPanel";
 import RateListImport from "@/app/components/RateListImport"; // TEMP-RATELIST
 import ProductMerge from "@/app/components/ProductMerge";
 import MergeNames from "@/app/components/MergeNames";
+import NetworkRules from "@/app/components/NetworkRules";
 import LoginDevices from "@/app/components/LoginDevices";
 import AccountSecurity from "@/app/components/AccountSecurity";
 import NotifSettings from "@/app/components/NotifSettings";
@@ -159,7 +160,7 @@ export default function Settings() {
       {([
         ["Account", [["account", "👤", "Account", "Username aur password badlein"], ["devices", "📡", "Login Devices", "Kaun, kis device se, kahan se login hua"], ["notif", "🔔", "Notifications", "Is device par kya aur kab notification aaye"], ["finder", "🔧", "Finder Tools", "Compatible finder ki settings aur list ka manager"], ["security", "🛡️", "Security & Permissions", "Staff users, passwords aur kis ko kya access"]]],
         ["Appearance", [["theme", "🎨", "Theme", "App ka rang aur look"]]],
-        ["Products", [["rules", "🏷️", "Auto Select Rules", "Product add karte waqt category / brand khud chunna"], ["brands", "🏷️", "Brand Selection", "Brand ke keywords manual set karein"], ["merge", "🧩", "Merge Categories", "Do categories ko aik karein"], ["godmode", "⚡", "Merge Products", "Do products ko aik karein (stock + history saath)"], ["autorate", "💹", "Auto Rate", "Naye product ki pehli purchase par retail / wholesale khud (category ke hisab se)"], ["ratelist", "💡", "Rate List (temporary)", "Purani Excel rate list import, product likhte waqt cost dikhegi"]]],
+        ["Products", [["rules", "🏷️", "Auto Select Rules", "Product add karte waqt category / brand khud chunna"], ["brands", "🏷️", "Brand Selection", "Brand ke keywords manual set karein"], ["networks", "📶", "Network Variants", "Naam mein 4g / 5g likhne par Network khud chune"], ["merge", "🧩", "Merge Categories", "Do categories ko aik karein"], ["godmode", "⚡", "Merge Products", "Do products ko aik karein (stock + history saath)"], ["autorate", "💹", "Auto Rate", "Naye product ki pehli purchase par retail / wholesale khud (category ke hisab se)"], ["ratelist", "💡", "Rate List (temporary)", "Purani Excel rate list import, product likhte waqt cost dikhegi"]]],
         ["Business", [["shop", "🏪", "Shop", "Dukaan ka naam, pata aur phone"], ["slip", "🧾", "Bill / Slip", "Logo ka text (AML) aur warranty ki details"], ["autoprint", "🖨", "Auto Print", "Staff ki repair slip ka notification aur print is PC par"], ["shortcuts", "⌨️", "Keyboard Shortcuts", "Tez raste (shortcut keys)"]]],
       ] as [string, [string, string, string, string][]][]).map(([g, rows]) => <div key={g}>
         <div className="stGroup">{g}</div>
@@ -169,7 +170,7 @@ export default function Settings() {
       </div>)}
     </div>}
     {sec && <div className="stHome" style={{ maxWidth: 980 }}>
-      <div className="stBar"><button type="button" className="stBack" onClick={() => setSec(null)}>← Settings</button><h2>{({ account: "Account", security: "Security & Permissions", theme: "Theme", rules: "Auto Select Rules", brands: "Brand Selection", merge: "Merge Categories", shop: "Shop", autoprint: "Auto Print", autorate: "Auto Rate", ratelist: "Rate List", godmode: "Merge Products", devices: "Login Devices", notif: "Notifications", finder: "Finder Tools", slip: "Bill / Slip", shortcuts: "Keyboard Shortcuts" } as Record<string, string>)[sec]}</h2></div>
+      <div className="stBar"><button type="button" className="stBack" onClick={() => setSec(null)}>← Settings</button><h2>{({ account: "Account", security: "Security & Permissions", theme: "Theme", rules: "Auto Select Rules", brands: "Brand Selection", networks: "Network Variants", merge: "Merge Categories", shop: "Shop", autoprint: "Auto Print", autorate: "Auto Rate", ratelist: "Rate List", godmode: "Merge Products", devices: "Login Devices", notif: "Notifications", finder: "Finder Tools", slip: "Bill / Slip", shortcuts: "Keyboard Shortcuts" } as Record<string, string>)[sec]}</h2></div>
       <div className="stBody">
         {sec === "account" && <><AccountSecurity /><UsersPanel part="account" /></>}
         {sec === "security" && <UsersPanel part="users" />}
@@ -239,6 +240,7 @@ export default function Settings() {
         {ruleMsg && <p role="status" style={{ color: ruleMsg.ok ? "#4ade80" : "#f87171", fontWeight: 700 }}>{ruleMsg.text}</p>}
       </div>
         </>}
+        {sec === "networks" && <NetworkRules />}
         {sec === "brands" && <>
       <div className="panel"><h2>🏷️ Brand Selection (Add Product)</h2>
         <p style={{ color: "#94a3b8", fontSize: 13 }}>Product ke naam mein yeh lafz likhein to Make / Brand khud select ho. Brand ka apna naam khud keyword hai (jaise Huawei likhne se Huawei). Extra lafz comma (,) se alag karein, jaise: y9, nova, mate.</p>

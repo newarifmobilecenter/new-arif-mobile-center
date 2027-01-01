@@ -130,7 +130,7 @@ export async function PATCH(req:NextRequest){
     if(!current)return NextResponse.json({error:"Repair not found."},{status:404});
     if(b.paid!==undefined||b.remaining!==undefined||b.paymentStatus!==undefined)
       return NextResponse.json({error:"Repair payments must be recorded through Customer Payment."},{status:400});
-    const allowed=new Set(["parts","miscParts","status","expectedReadyAt","paymentReminderDate","totalBill","agreedRate","model","mobileType","fault","condition","accessories","imei","devicePassword","shopkeeper","remarks","deliveryMode","customerName","customerPhone"]);
+    const allowed=new Set(["parts","miscParts","status","expectedReadyAt","paymentReminderDate","totalBill","agreedRate","model","mobileType","fault","condition","accessories","imei","devicePassword","shopkeeper","technician","remarks","deliveryMode","customerName","customerPhone"]);
     const changes:Record<string,any>={};
     for(const [key,value] of Object.entries(b))if(allowed.has(key))changes[key]=value;
     if(Object.keys(changes).length===0)return NextResponse.json({error:"No editable repair fields were provided."},{status:400});
@@ -173,7 +173,7 @@ export async function PATCH(req:NextRequest){
       imei:normalized.imei,devicePassword:normalized.devicePassword,totalBill:normalized.totalBill,agreedRate:normalized.totalBill,
       remaining:current.billedSaleId?0:normalized.remaining,paymentStatus:current.billedSaleId?(current.paymentStatus||normalized.paymentStatus):normalized.paymentStatus,expectedReadyAt:normalized.expectedReadyAt,
       expectedHours:Math.max(0,(normalized.expectedReadyAt.getTime()-new Date(current.receivedAt).getTime())/3600000),
-      paymentReminderAt:normalized.paymentReminderAt,shopkeeper:normalized.shopkeeper,remarks:normalized.remarks,deliveryMode:normalized.deliveryMode,
+      paymentReminderAt:normalized.paymentReminderAt,shopkeeper:normalized.shopkeeper,technician:normalized.technician,remarks:normalized.remarks,deliveryMode:normalized.deliveryMode,
       parts:normalized.parts,miscParts:normalized.miscParts,
       status:nextStatus,delivery,statusHistory:[...(current.statusHistory||[]),...(nextStatus!==current.status?[{status:nextStatus,at:now,user:session.u}]:[])],updatedAt:now,updatedBy:session.u,
     };
