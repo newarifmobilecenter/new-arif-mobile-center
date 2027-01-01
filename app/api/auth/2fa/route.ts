@@ -25,11 +25,11 @@ export async function POST(req: NextRequest) {
       const r = await tfCol(d).updateOne({ username, backup: h }, { $pull: { backup: h } as any });
       ok = r.modifiedCount === 1;
     }
-    if (!ok) { noteFail(username); await logLogin(req, username, false); return NextResponse.json({ error: "Code galat hai. App mein naya 6-digit code dekhein." }, { status: 401 }); }
+    if (!ok) { noteFail(username); await logLogin(req, username, false, undefined, b.ch); return NextResponse.json({ error: "Code galat hai. App mein naya 6-digit code dekhein." }, { status: 401 }); }
     clearFails(username);
     const me = (await listUsers()).find((u) => u.username === username && u.active);
     if (!me) return NextResponse.json({ error: "User nahi mila." }, { status: 401 });
-    await Promise.race([logLogin(req, username, true, me.role), new Promise((r) => setTimeout(r, 1500))]);
+    await Promise.race([logLogin(req, username, true, me.role, b.ch), new Promise((r) => setTimeout(r, 1500))]);
     const res = NextResponse.json({ ok: true, role: me.role });
     res.cookies.set(AUTH_COOKIE, await createSession(me.username, me.role, me.perms), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 12 * 60 * 60 });
     if (b.trust) {

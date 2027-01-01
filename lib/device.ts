@@ -1,3 +1,15 @@
+/** Browser ke Client Hints (Android: phone ka model aur asli version; Windows 10/11). PC ka hardware model browser nahi batata. */
+export type Hints = { model?: string; platform?: string; platformVersion?: string };
+export function applyHints<T extends { os: string; model: string }>(pu: T, h?: Hints | null): T {
+  if (!h || typeof h !== "object") return pu;
+  const model = String(h.model || "").trim().slice(0, 60), pv = String(h.platformVersion || "").trim().slice(0, 20), pf = String(h.platform || "").trim();
+  const out = { ...pu };
+  if (model) out.model = model;
+  if (/android/i.test(pf) && pv) out.os = "Android " + pv.split(".")[0];
+  else if (/windows/i.test(pf) && pv) out.os = parseInt(pv, 10) >= 13 ? "Windows 11" : "Windows 10";
+  return out;
+}
+
 /** User-Agent se device / browser / OS (simple, bina library ke). */
 export function parseUA(ua: string) {
   const u = ua || "";

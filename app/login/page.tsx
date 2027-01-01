@@ -24,10 +24,12 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
+      // Phone ka model / asli Android version (Chrome Client Hints); na mile to khali.
+      let ch: any; try { ch = await (navigator as any).userAgentData?.getHighEntropyValues?.(["model", "platform", "platformVersion"]); } catch {}
       const r = await fetch(ticket ? "/api/auth/2fa" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(ticket ? { ticket, code, trust } : { username, password }),
+        body: JSON.stringify(ticket ? { ticket, code, trust, ch } : { username, password, ch }),
       });
       const data = await r.json();
       if (data.restart) { setTicket(""); setCode(""); }

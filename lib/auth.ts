@@ -60,6 +60,11 @@ async function sign(value: string) {
   return base64url(new Uint8Array(signature));
 }
 
+/** Middleware -> /api/auth/revoked ke liye andar ka token (bahar se koi nahi bana sakta). */
+export async function internalToken() { return sign("revoked-list-v1"); }
+
+export const SESSION_SECONDS = SESSION_TTL;
+
 export async function createSession(
   username: string,
   role: "ADMIN" | "STAFF",
@@ -71,6 +76,7 @@ export async function createSession(
         u: username,
         r: role,
         ...(role === "STAFF" && perms ? { p: perms } : {}),
+        iat: Math.floor(Date.now() / 1000),
         exp: Math.floor(Date.now() / 1000) + SESSION_TTL,
       })
     )
@@ -110,6 +116,7 @@ export async function verifySession(token: string | undefined) {
       u: string;
       r: "ADMIN" | "STAFF";
       p?: string[];
+      iat?: number;
       exp: number;
     };
   } catch {

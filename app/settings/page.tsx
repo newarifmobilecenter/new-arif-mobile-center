@@ -11,6 +11,7 @@ import { THEMES, getTheme, setTheme, getLayout, setLayout, DashLayout } from "@/
 import UsersPanel from "./UsersPanel";
 import RateListImport from "@/app/components/RateListImport"; // TEMP-RATELIST
 import ProductMerge from "@/app/components/ProductMerge";
+import MergeNames from "@/app/components/MergeNames";
 import LoginDevices from "@/app/components/LoginDevices";
 import AccountSecurity from "@/app/components/AccountSecurity";
 import NotifSettings from "@/app/components/NotifSettings";
@@ -274,15 +275,7 @@ export default function Settings() {
       </div>
         </>}
         {sec === "merge" && <>
-      <div className="panel"><h2>🧩 Do Categories ko Aik Karein</h2>
-        <p style={{ color: "#94a3b8", fontSize: 13 }}>Agar aik hi category do naam se ban gayi ho (jaise "Displays OLED" aur "Displays / OLED"), to pehli (jo khatam karni hai) aur doosri (jo rakhni hai) chunein. Pehli ke sab products doosri mein chale jayenge. Koi product delete nahi hota. Sirf Admin kar sakta hai.</p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <SearchSelect className="input" style={{ flex: "1 1 220px" }} value={mFrom} onChange={setMFrom} emptyLabel="— Khatam karni hai —" options={catListAll} />
-          <SearchSelect className="input" style={{ flex: "1 1 220px" }} value={mTo} onChange={setMTo} emptyLabel="— Rakhni hai —" options={catListAll} />
-          <button className="btn green" type="button" onClick={() => void mergeCats()}>Aik Karein</button>
-        </div>
-        {mMsg && <p role="status" style={{ color: mMsg.ok ? "#4ade80" : "#f87171", fontWeight: 700 }}>{mMsg.text}</p>}
-      </div>
+      <MergeNames />
         </>}
         {sec === "godmode" && <ProductMerge />}
         {sec === "ratelist" && <RateListImport />} {/* TEMP-RATELIST */}

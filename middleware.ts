@@ -1,5 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE, verifySession } from "@/lib/auth";
+import { AUTH_COOKIE, SESSION_SECONDS, internalToken, verifySession } from "@/lib/auth";
+
+// Admin ne "logout" kiya ho to us user ki purani session band. 15 second cache; database/fetch na chale to login band nahi hota.
+let rv: { at: number; map: Record<string, number> } = { at: 0, map: {} };
+async function revokedMap(origin: string) {
+  if (Date.now() - rv.at < 15000) return rv.map;
+  try {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 1500);
+    const r = await fetch(`${origin}/api/auth/revoked`, { headers: { "x-rv": await internalToken() }, signal: ac.signal, cache: "no-store" });
+    clearTimeout(t);
+    if (r.ok) rv = { at: Date.now(), map: (await r.json()).map || {} };
+  } catch { rv.at = Date.now() - 10000; }
+  return rv.map;
+}
 import { apiAllowed, pageAllowed } from "@/lib/perms";
 
 export async function middleware(req: NextRequest) {
@@ -28,7 +41,11 @@ export async function middleware(req: NextRequest) {
     pathname === "/favicon.ico"
   ) return NextResponse.next();
 
-  const session = await verifySession(req.cookies.get(AUTH_COOKIE)?.value);
+  let session = await verifySession(req.cookies.get(AUTH_COOKIE)?.value);
+  if (session) {
+    const m = await revokedMap(req.nextUrl.origin), iat = session.iat ?? session.exp - SESSION_SECONDS, b = Math.max(m[session.u] || 0, m["*"] || 0);
+    if (b > 0 && iat < b) session = null;
+  }
   if (!session) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
